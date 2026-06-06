@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch6 随机逼近 - 强化学习的数学原理 笔记</title>
+<style>
+  :root {
+    --bg:#0f1117;--card:#1a1d2e;--border:#2a2d3e;--text:#e0e0e0;--muted:#8888aa;
+    --accent:#38bdf8;--accent2:#6c8cff;--accent3:#a78bfa;--green:#34d399;
+    --yellow:#f59e0b;--pink:#f472b6;--orange:#fb923c;--cyan:#22d3ee;
+    --tag-bg:#252840;--formula-bg:#161929;--highlight:#2a2d4a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);line-height:1.8;padding:2rem;max-width:920px;margin:0 auto}
+  header{text-align:center;padding:2rem 0 1.5rem;border-bottom:1px solid var(--border);margin-bottom:2rem}
+  header .ch-label{font-size:.85rem;color:var(--accent);letter-spacing:2px;text-transform:uppercase}
+  header h1{font-size:1.8rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  header .sub{color:var(--muted);font-size:.9rem;margin-top:.3rem}
+  .nav-bar{display:flex;justify-content:space-between;margin-bottom:2rem;gap:.5rem;flex-wrap:wrap}
+  .nav-bar a{color:var(--muted);text-decoration:none;font-size:.78rem;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.35rem .7rem;transition:all .2s}
+  .nav-bar a:hover{border-color:var(--accent);color:var(--text)}
+  .section{margin-bottom:2.5rem}
+  .section-head{display:flex;align-items:center;gap:.8rem;margin-bottom:1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+  .section-num{font-size:1.4rem;font-weight:800;color:var(--accent);min-width:2.5rem}
+  .section-title{font-size:1.15rem;font-weight:600}
+  .section-title small{font-weight:400;color:var(--muted);font-size:.85rem;margin-left:.5rem}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.2rem 1.4rem;margin-bottom:1rem}
+  .card h4{font-size:.95rem;color:var(--green);margin-bottom:.6rem;display:flex;align-items:center;gap:.5rem}
+  .concept{background:var(--formula-bg);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;padding:1rem 1.2rem;margin:.8rem 0}
+  .concept .label{font-size:.75rem;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:.3rem}
+  .concept .name{font-size:1.05rem;font-weight:600;color:var(--cyan);margin-bottom:.3rem}
+  .formula{background:var(--formula-bg);border:1px solid var(--border);border-radius:10px;padding:1rem 1.4rem;margin:.8rem 0;font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:.88rem;color:var(--yellow);text-align:center;overflow-x:auto}
+  .formula-left{text-align:left}
+  .keypoint{background:linear-gradient(135deg,#1a2040,#1f1a35);border:1px solid var(--accent);border-radius:10px;padding:1rem 1.2rem;margin:.8rem 0}
+  .keypoint .kp-title{font-size:.8rem;color:var(--accent);font-weight:600;margin-bottom:.4rem}
+  .note{background:#1a2535;border-left:3px solid var(--cyan);border-radius:0 8px 8px 0;padding:.8rem 1rem;margin:.8rem 0;font-size:.88rem}
+  .note::before{content:"💡 "}
+  .warn{background:#2a2015;border-left:3px solid var(--yellow);border-radius:0 8px 8px 0;padding:.8rem 1rem;margin:.8rem 0;font-size:.88rem}
+  .warn::before{content:"⚠️ "}
+  ul.bullets{padding-left:1.4rem;margin:.5rem 0}
+  ul.bullets li{margin-bottom:.3rem;font-size:.9rem}
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:.8rem 0}
+  .compare>div{padding:.8rem;border-radius:10px}
+  .compare .left{background:#1a2535;border:1px solid #2a4060}
+  .compare .right{background:#251a30;border:1px solid #4a2a60}
+  .compare h5{font-size:.85rem;margin-bottom:.4rem}
+  .compare .left h5{color:var(--cyan)}
+  .compare .right h5{color:var(--pink)}
+  .derivation{background:var(--formula-bg);border:1px solid var(--border);border-radius:10px;padding:1rem 1.2rem;margin:.8rem 0;font-size:.85rem}
+  .derivation .step-label{color:var(--accent);font-size:.75rem;font-weight:600;margin-bottom:.3rem}
+  .toc{position:fixed;right:1.5rem;top:50%;transform:translateY(-50%);font-size:.7rem;z-index:100}
+  .toc a{display:block;color:var(--muted);text-decoration:none;padding:.15rem 0;transition:color .2s;white-space:nowrap}
+  .toc a:hover{color:var(--accent)}
+  .highlight-text{color:var(--yellow);font-weight:600}
+  .theorem{background:#141e2e;border:1px solid var(--accent);border-radius:12px;padding:1.2rem 1.4rem;margin:1rem 0}
+  .theorem .th-title{font-size:.85rem;color:var(--accent);font-weight:700;margin-bottom:.5rem;display:flex;align-items:center;gap:.5rem}
+  .proof-toggle{font-size:.75rem;color:var(--muted);cursor:pointer;border:1px solid var(--border);border-radius:6px;padding:.2rem .6rem;margin-left:auto;transition:all .2s}
+  .proof-toggle:hover{border-color:var(--accent);color:var(--text)}
+  .proof{display:none;margin-top:.8rem;padding-top:.8rem;border-top:1px dashed var(--border);font-size:.84rem;color:var(--muted)}
+  .proof.show{display:block}
+  .flow{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:.8rem 0;justify-content:center}
+  .flow-item{background:var(--tag-bg);border:1px solid var(--border);border-radius:8px;padding:.4rem .7rem;font-size:.8rem;text-align:center}
+  .flow-arrow{color:var(--muted);font-size:.9rem}
+  .tag{font-size:.7rem;background:var(--tag-bg);color:var(--muted);padding:.15rem .5rem;border-radius:4px}
+  @media(max-width:1100px){.toc{display:none}}
+  @media(max-width:600px){body{padding:1rem}.compare{grid-template-columns:1fr}}
+
+  .learning-notes{background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px dashed var(--accent3,#a78bfa);border-radius:12px;padding:1.2rem 1.4rem;margin:1.5rem 0}
+  .learning-notes h4{color:var(--accent3,#a78bfa);font-size:.9rem;margin-bottom:.8rem}
+  .learning-notes textarea{width:100%;min-height:120px;background:var(--formula-bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:.8rem;font-size:.88rem;font-family:inherit;resize:vertical;line-height:1.6}
+  .learning-notes textarea:focus{outline:none;border-color:var(--accent3,#a78bfa)}
+</style>
+<script>
+MathJax = {
+  tex: {
+    inlineMath: [['\(', '\)']],
+    displayMath: [['\[', '\]']],
+    processEscapes: true
+  },
+  options: {
+    skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+  }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+
+<nav class="toc">
+  <a href="#s60">概述</a>
+  <a href="#s61">6.1 均值估计</a>
+  <a href="#s62">6.2 RM 算法</a>
+  <a href="#s63">6.3 Dvoretzky</a>
+  <a href="#s64">6.4 SGD</a>
+  <a href="#s65">6.5 小结</a>
+  <a href="#s66">6.6 Q&amp;A</a>
+</nav>
+
+<header>
+  <div class="ch-label">Chapter 6</div>
+  <h1>随机逼近</h1>
+  <div class="sub">Stochastic Approximation · 强化学习的数学原理</div>
+</header>
+
+<div class="nav-bar">
+  <a href="ch5-notes.html">← Ch5 蒙特卡洛</a>
+  <a href="#s61">6.1</a><a href="#s62">6.2</a><a href="#s63">6.3</a><a href="#s64">6.4</a><a href="#s65">6.5</a><a href="#s66">6.6</a>
+  <a href="notes.html">目录</a>
+</div>
+
+<div class="card" style="border-color:var(--accent2,#6c8cff);">
+  <h4 style="color:var(--accent2,#6c8cff);"><span class="icon">🔗</span> 与上一章的衔接</h4>
+  <p style="font-size:.9rem;">Ch5 的 MC 方法是非增量式的（必须等轨迹结束）。Ch7 将引入增量式的 TD 方法。但 TD 算法初看可能令人困惑——为什么这样设计？能收敛吗？本章填平这个知识缺口：<strong>随机逼近理论</strong>（RM 算法、SGD）为 TD 算法提供了数学基础。</p>
+</div>
+
+<!-- Overview -->
+<div class="card" id="s60">
+  <h4><span class="icon">📌</span> 本章概览</h4>
+  <p style="font-size:.9rem;">本章<strong>不引入新的 RL 算法</strong>，而是介绍<strong>随机逼近 (Stochastic Approximation)</strong> 的基础知识，为 Ch7 的时序差分学习做准备。</p>
+  <div class="keypoint">
+    <div class="kp-title">🧠 知识缺口</div>
+    <p style="font-size:.9rem;">之前学的算法是<strong>非增量式</strong>的（收集完所有数据再计算），后续算法是<strong>增量式</strong>的（每收到一个数据就更新）。本章填补这个缺口。</p>
+  </div>
+  <div class="flow">
+    <div class="flow-item" style="border-color:var(--cyan);">均值估计（引例）</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-item" style="border-color:var(--green);">RM 算法</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-item" style="border-color:var(--accent3);">Dvoretzky 定理</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-item" style="border-color:var(--pink);">SGD</div>
+  </div>
+</div>
+
+<!-- 6.1 -->
+<div class="section" id="s61">
+  <div class="section-head">
+    <span class="section-num">6.1</span>
+    <span class="section-title">引例：均值估计 <small>Mean Estimation</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔄</span> 从非增量到增量</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">计算 E[X] 的两种方式：</p>
+    <div class="compare">
+      <div class="left">
+        <h5>非增量式（Ch5 MC）</h5>
+        <div class="formula" style="font-size:.88rem;">x̄ = (1/n) Σ xᵢ</div>
+        <p style="font-size:.82rem;color:var(--muted);">收集完所有样本再算平均</p>
+      </div>
+      <div class="right">
+        <h5>增量式（本章）</h5>
+        <div class="formula" style="font-size:.88rem;">w<sub>k+1</sub> = w<sub>k</sub> - (1/k)(w<sub>k</sub> - x<sub>k</sub>)</div>
+        <p style="font-size:.82rem;color:var(--muted);">每收到一个样本立即更新</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="derivation">
+    <div class="step-label">增量式公式的推导</div>
+    <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.85rem;">
+      w<sub>k+1</sub> = (1/k) Σᵢ₌₁ᵏ xᵢ<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; = (1/k)[(k-1)w<sub>k</sub> + x<sub>k</sub>]<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; = w<sub>k</sub> - (1/k)(w<sub>k</sub> - x<sub>k</sub>)
+    </div>
+    <p style="font-size:.85rem;margin-top:.3rem;">验证：w₁=x₁, w₂=x₁, w₃=(x₁+x₂)/2, w₄=(x₁+x₂+x₃)/3 ✓</p>
+  </div>
+
+  <div class="concept">
+    <div class="label">更一般的形式</div>
+    <div class="name">通用增量式均值估计</div>
+    <div class="formula" style="font-size:1rem;">
+      w<sub>k+1</sub> = w<sub>k</sub> - α<sub>k</sub>(w<sub>k</sub> - x<sub>k</sub>)
+    </div>
+    <p style="font-size:.88rem;">α<sub>k</sub> > 0 是步长。当 α<sub>k</sub> = 1/k 时退化为标准均值。一般情况下，只要 α<sub>k</sub> 满足一定条件，w<sub>k</sub> → E[X]。</p>
+  </div>
+</div>
+
+<!-- 6.2 -->
+<div class="section" id="s62">
+  <div class="section-head">
+    <span class="section-num">6.2</span>
+    <span class="section-title">Robbins-Monro 算法</span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🎯</span> 问题设定</h4>
+    <p style="font-size:.88rem;">求方程 g(w) = 0 的根，其中：</p>
+    <ul class="bullets">
+      <li>g(w) 的<strong>表达式未知</strong>（黑箱系统）</li>
+      <li>只能获得<strong>带噪声的观测</strong>：g̃(w, η) = g(w) + η</li>
+      <li>η 是观测误差（不一定高斯）</li>
+    </ul>
+    <div class="note">很多问题可转化为求根：优化问题 ∇J(w)=0，方程 g(w)=c → g(w)-c=0</div>
+  </div>
+
+  <div class="concept">
+    <div class="label">核心算法</div>
+    <div class="name">Robbins-Monro (RM) 算法</div>
+    <div class="formula" style="font-size:1.05rem;">
+      w<sub>k+1</sub> = w<sub>k</sub> - a<sub>k</sub> · g̃(w<sub>k</sub>, η<sub>k</sub>)
+    </div>
+    <p style="font-size:.88rem;">不需要 g 的表达式，只需要输入 w 和输出 g̃。a<sub>k</sub> > 0 是步长。</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">💡</span> 收敛直觉</h4>
+    <div class="compare">
+      <div class="left">
+        <h5>w<sub>k</sub> > w* 时</h5>
+        <p style="font-size:.85rem;">g(w<sub>k</sub>) > 0<br>w<sub>k+1</sub> = w<sub>k</sub> - a<sub>k</sub>g(w<sub>k</sub>) < w<sub>k</sub><br>→ w<sub>k+1</sub> 更接近 w*</p>
+      </div>
+      <div class="right">
+        <h5>w<sub>k</sub> < w* 时</h5>
+        <p style="font-size:.85rem;">g(w<sub>k</sub>) < 0<br>w<sub>k+1</sub> = w<sub>k</sub> - a<sub>k</sub>g(w<sub>k</sub>) > w<sub>k</sub><br>→ w<sub>k+1</sub> 更接近 w*</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="theorem">
+    <div class="th-title">
+      <span>📐</span> 定理 6.1：Robbins-Monro 定理
+      <span class="proof-toggle" onclick="toggleProof(this)">展开证明思路 ▶</span>
+    </div>
+    <p style="font-size:.88rem;">若满足以下条件，则 w<sub>k</sub> 几乎必然收敛到 g(w*)=0 的根：</p>
+    <div class="derivation" style="margin:.5rem 0;">
+      <div class="step-label">三个条件</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.84rem;">
+        <strong>(a)</strong> 0 < c₁ ≤ ∇<sub>w</sub>g(w) ≤ c₂ &nbsp;（g 单调递增且梯度有界）<br>
+        <strong>(b)</strong> Σ a<sub>k</sub> = ∞ 且 Σ a<sub>k</sub>² < ∞ &nbsp;（步长条件）<br>
+        <strong>(c)</strong> E[η<sub>k</sub>|H<sub>k</sub>] = 0 且 E[η<sub>k</sub>²|H<sub>k</sub>] < ∞ &nbsp;（噪声条件）
+      </div>
+    </div>
+    <div class="proof">
+      <p style="font-size:.83rem;margin-bottom:.5rem;">证明思路（利用 Dvoretzky 定理，见 §6.3.3）：</p>
+      <p style="font-size:.83rem;margin-bottom:.3rem;">设 Δ<sub>k</sub> = w<sub>k</sub> - w*，由中值定理 g(w<sub>k</sub>)-g(w*) = ∇g(w'<sub>k</sub>)·Δ<sub>k</sub></p>
+      <p style="font-size:.83rem;margin-bottom:.3rem;">代入 RM 公式：Δ<sub>k+1</sub> = [1 - a<sub>k</sub>∇g(w'<sub>k</sub>)]Δ<sub>k</sub> + a<sub>k</sub>(-η<sub>k</sub>)</p>
+      <p style="font-size:.83rem;">令 α<sub>k</sub> = a<sub>k</sub>∇g(w'<sub>k</sub>), β<sub>k</sub> = a<sub>k</sub>，验证 Dvoretzky 条件 → Δ<sub>k</sub> → 0 ✓</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔍</span> 步长条件 Σa<sub>k</sub>=∞, Σa<sub>k</sub>²<∞ 详解</h4>
+    <ul class="bullets">
+      <li><strong>Σa<sub>k</sub>² < ∞</strong> → a<sub>k</sub> → 0 → w<sub>k+1</sub> - w<sub>k</sub> → 0 → 估计趋于稳定</li>
+      <li><strong>Σa<sub>k</sub> = ∞</strong> → a<sub>k</sub> 不能衰减太快 → 保证从任意初值都能收敛到 w*</li>
+      <li><strong>典型选择</strong>：a<sub>k</sub> = 1/k（调和级数发散，1/k² 收敛）</li>
+    </ul>
+    <div class="derivation">
+      <div class="step-label">为什么 a<sub>k</sub>=1/k 满足条件？（基于 PDF p.108）</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.84rem;">
+        Σ 1/k = ∞ &nbsp;（调和级数发散，lim [Σ1/k - ln n] = κ ≈ 0.577，欧拉常数）<br>
+        Σ 1/k² = π²/6 < ∞ &nbsp;（<span style="color:var(--green)">Basel 问题</span>，欧拉 1735 年解决）
+      </div>
+      <p style="font-size:.84rem;color:var(--muted);">a<sub>k</sub> = 1/(k+1) 或 a<sub>k</sub> = c<sub>k</sub>/k（c<sub>k</sub> 有界）也满足条件。</p>
+    </div>
+    <div class="note">实践中常选 a<sub>k</sub> 为足够小的常数。虽不满足 Σa<sub>k</sub>²<∞，但算法仍能在某种意义下收敛。</div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📐</span> 应用于均值估计</h4>
+    <p style="font-size:.88rem;">令 g(w) = w - E[X]，则 g̃ = w - x<sub>k</sub>，η = E[X] - x<sub>k</sub></p>
+    <div class="formula" style="font-size:.92rem;">
+      w<sub>k+1</sub> = w<sub>k</sub> - α<sub>k</sub>(w<sub>k</sub> - x<sub>k</sub>) &nbsp; ← 就是 RM 算法！
+    </div>
+    <p style="font-size:.88rem;margin-top:.3rem;">由 RM 定理，w<sub>k</sub> → E[X] 几乎必然（不需要假设 X 的分布）。</p>
+  </div>
+</div>
+
+<!-- 6.3 -->
+<div class="section" id="s63">
+  <div class="section-head">
+    <span class="section-num">6.3</span>
+    <span class="section-title">Dvoretzky 收敛定理</span>
+  </div>
+
+  <div class="warn">本节偏数学，可选读。但它是分析 RM 和 RL 算法收敛性的基础工具。</div>
+
+  <div class="theorem">
+    <div class="th-title">
+      <span>📐</span> 定理 6.2：Dvoretzky 定理
+      <span class="proof-toggle" onclick="toggleProof(this)">展开证明 ▶</span>
+    </div>
+    <p style="font-size:.88rem;">随机过程 Δ<sub>k+1</sub> = (1-α<sub>k</sub>)Δ<sub>k</sub> + β<sub>k</sub>η<sub>k</sub>，若满足：</p>
+    <div class="derivation" style="margin:.5rem 0;">
+      <div class="step-label">条件</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.84rem;">
+        <strong>(a)</strong> Σα<sub>k</sub>=∞, Σα<sub>k</sub>²<∞, Σβ<sub>k</sub>²<∞（一致几乎必然）<br>
+        <strong>(b)</strong> E[η<sub>k</sub>|H<sub>k</sub>]=0, E[η<sub>k</sub>²|H<sub>k</sub>]≤C（几乎必然）
+      </div>
+    </div>
+    <p style="font-size:.88rem;">则 Δ<sub>k</sub> → 0 几乎必然。</p>
+    <div class="note">比 RM 更一般：α<sub>k</sub>, β<sub>k</sub> 可以是随机变量（依赖 Δ<sub>k</sub>）。</div>
+    <div class="proof">
+      <p style="font-size:.83rem;margin-bottom:.3rem;"><strong>证明思路（基于准鞅）：</strong></p>
+      <p style="font-size:.83rem;margin-bottom:.3rem;">令 h<sub>k</sub> = Δ<sub>k</sub>²，计算 E[h<sub>k+1</sub>-h<sub>k</sub>|H<sub>k</sub>] ≤ β<sub>k</sub>²C</p>
+      <p style="font-size:.83rem;margin-bottom:.3rem;">由 Σβ<sub>k</sub>²<∞ → Σ E[h<sub>k+1</sub>-h<sub>k</sub>|H<sub>k</sub>] < ∞ → h<sub>k</sub> 收敛（准鞅收敛定理）</p>
+      <p style="font-size:.83rem;margin-bottom:.3rem;">又 Σα<sub>k</sub>(2-α<sub>k</sub>)Δ<sub>k</sub>² 有界，且 Σα<sub>k</sub>=∞</p>
+      <p style="font-size:.83rem;">→ Δ<sub>k</sub> → 0 几乎必然 ✓</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📐</span> 应用：证明 RM 定理和均值估计收敛</h4>
+    <div class="derivation">
+      <div class="step-label">均值估计的 Dvoretzky 证明</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.84rem;">
+        w<sub>k+1</sub> - w* = (1-α<sub>k</sub>)(w<sub>k</sub>-w*) + α<sub>k</sub>(x<sub>k</sub>-w*)<br>
+        令 Δ<sub>k</sub> = w<sub>k</sub>-w*, η<sub>k</sub> = x<sub>k</sub>-w*<br>
+        → Δ<sub>k+1</sub> = (1-α<sub>k</sub>)Δ<sub>k</sub> + α<sub>k</sub>η<sub>k</sub><br>
+        E[η<sub>k</sub>|H<sub>k</sub>] = 0 ✓, var 有界 ✓<br>
+        → Δ<sub>k</sub> → 0 ✓
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📐</span> 定理 6.3：Dvoretzky 定理的推广（多变量）</h4>
+    <p style="font-size:.88rem;">处理多个变量 Δ<sub>k</sub>(s)，s ∈ S（在 RL 中对应多个状态或状态-动作对）：</p>
+    <div class="formula" style="font-size:.88rem;">
+      Δ<sub>k+1</sub>(s) = (1-α<sub>k</sub>(s))Δ<sub>k</sub>(s) + β<sub>k</sub>(s)η<sub>k</sub>(s)
+    </div>
+    <p style="font-size:.88rem;margin-top:.3rem;">条件更宽松：E[η<sub>k</sub>|H<sub>k</sub>] 可以依赖 Δ<sub>k</sub>（只需有界），方差也可依赖 Δ<sub>k</sub>。</p>
+    <div class="note">此推广定理可用于分析 Q-learning 等算法的收敛性。</div>
+  </div>
+</div>
+
+<!-- 6.4 -->
+<div class="section" id="s64">
+  <div class="section-head">
+    <span class="section-num">6.4</span>
+    <span class="section-title">随机梯度下降 <small>Stochastic Gradient Descent (SGD)</small></span>
+  </div>
+
+  <div class="concept">
+    <div class="label">优化问题</div>
+    <div class="name">随机优化</div>
+    <div class="formula" style="font-size:1rem;">
+      min<sub>w</sub> J(w) = E[f(w, X)]
+    </div>
+    <p style="font-size:.88rem;">X 是随机变量，f 是标量函数。目标：找到使期望最小的 w。</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📊</span> 三种梯度下降算法</h4>
+    <div class="derivation">
+      <div class="step-label">梯度下降 GD（需要真实梯度）</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.88rem;">
+        w<sub>k+1</sub> = w<sub>k</sub> - α<sub>k</sub> E[∇<sub>w</sub>f(w<sub>k</sub>, X)]
+      </div>
+      <p style="font-size:.82rem;color:var(--muted);">需要知道 X 的分布 → 实际不可用</p>
+    </div>
+    <div class="derivation">
+      <div class="step-label">随机梯度下降 SGD（用单个样本）</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.88rem;">
+        w<sub>k+1</sub> = w<sub>k</sub> - α<sub>k</sub> ∇<sub>w</sub>f(w<sub>k</sub>, x<sub>k</sub>)
+      </div>
+      <p style="font-size:.82rem;color:var(--muted);">用随机梯度 ∇f(w,x<sub>k</sub>) 替代真实梯度 E[∇f(w,X)]</p>
+    </div>
+    <div class="derivation">
+      <div class="step-label">小批量梯度下降 MBGD（用 m 个样本）</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.88rem;">
+        w<sub>k+1</sub> = w<sub>k</sub> - α<sub>k</sub> (1/m) Σ<sub>j∈I<sub>k</sub></sub> ∇<sub>w</sub>f(w<sub>k</sub>, x<sub>j</sub>)
+      </div>
+      <p style="font-size:.82rem;color:var(--muted);">m=1 → SGD, m=n → BGD（批量梯度下降）</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔗</span> SGD 是特殊的 RM 算法</h4>
+    <div class="derivation">
+      <div class="step-label">证明思路</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.84rem;">
+        令 g(w) = E[∇f(w,X)] = 0 &nbsp;（求根问题）<br>
+        g̃ = ∇f(w,x<sub>k</sub>) = g(w) + η &nbsp;（η = ∇f(w,x) - E[∇f(w,X)]）<br>
+        E[η] = 0 ✓<br>
+        → SGD = RM 算法 ✓
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📐</span> 均值估计 = 特殊的 SGD</h4>
+    <div class="formula" style="font-size:.88rem;">
+      min<sub>w</sub> J(w) = E[½‖w-X‖²] &nbsp; → &nbsp; w* = E[X]
+    </div>
+    <p style="font-size:.88rem;margin-top:.3rem;">SGD：w<sub>k+1</sub> = w<sub>k</sub> - α<sub>k</sub>(w<sub>k</sub> - x<sub>k</sub>) ← 就是均值估计算法！</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔄</span> SGD 的确定性公式化（PDF §6.4.3）</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">SGD 涉及随机变量。但有时我们有一组确定的数 {x<sub>i</sub>}<sub>i=1</sub><sup>n</sup>，想最小化它们的平均：</p>
+    <div class="formula" style="font-size:.88rem;">
+      min<sub>w</sub> J(w) = (1/n) Σ<sub>i=1</sub><sup>n</sup> f(w, x<sub>i</sub>)
+    </div>
+    <p style="font-size:.88rem;margin-top:.5rem;">逐个获取样本时的增量更新：</p>
+    <div class="formula" style="font-size:.88rem;">
+      w<sub>k+1</sub> = w<sub>k</sub> - α<sub>k</sub> ∇f(w<sub>k</sub>, x<sub>k</sub>)
+    </div>
+    <div class="note">虽然公式不涉及随机变量，但可以引入随机变量 X（在 {x<sub>i</sub>} 上均匀分布）将其转化为 SGD。此时 E[f(w,X)] = (1/n)Σf(w,x<sub>i</sub>)。因此 x<sub>k</sub> 应从 {x<sub>i</sub>} 中均匀随机采样。</div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📈</span> SGD 的收敛模式</h4>
+    <div class="keypoint">
+      <div class="kp-title">有趣的收敛规律</div>
+      <p style="font-size:.9rem;">
+        <strong>远离最优解时</strong>：相对误差小 → SGD 像 GD → <span style="color:var(--green)">快速收敛</span><br>
+        <strong>接近最优解时</strong>：相对误差大 → 随机性显著 → <span style="color:var(--yellow)">围绕最优解波动</span>
+      </p>
+    </div>
+    <div class="derivation">
+      <div class="step-label">相对误差分析</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.84rem;">
+        δ<sub>k</sub> = |随机梯度 - 真实梯度| / |真实梯度|<br>
+        &nbsp;&nbsp;&nbsp;&nbsp; ∝ 1 / |w<sub>k</sub> - w*|
+      </div>
+      <p style="font-size:.82rem;color:var(--muted);">距离越远，相对误差越小，SGD 越像 GD</p>
+    </div>
+
+    <div class="derivation">
+      <div class="step-label">均值估计的具体例子（PDF p.117）</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.84rem;">
+        f(w, x<sub>k</sub>) = ½|w - x<sub>k</sub>|² → ∇f = w - x<sub>k</sub>, &nbsp; E[∇f] = w - E[X] = w - w*<br><br>
+        δ<sub>k</sub> = |(w<sub>k</sub>-x<sub>k</sub>) - (w<sub>k</sub>-E[X])| / |w<sub>k</sub>-w*|<br>
+        &nbsp;&nbsp;&nbsp;&nbsp; = |E[X] - x<sub>k</sub>| / |w<sub>k</sub> - w*|
+      </div>
+      <p style="font-size:.84rem;color:var(--muted);">分子是样本与均值的偏差（固定量级），分母是到最优解的距离。距离越远 → δ 越小 → SGD 越像 GD。</p>
+    </div>
+  </div>
+
+  <div class="theorem">
+    <div class="th-title">
+      <span>📐</span> 定理 6.4：SGD 的收敛性
+      <span class="proof-toggle" onclick="toggleProof(this)">展开证明 ▶</span>
+    </div>
+    <p style="font-size:.88rem;">若满足：</p>
+    <div class="derivation" style="margin:.5rem 0;">
+      <div class="step-label">条件</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.84rem;">
+        <strong>(a)</strong> 0 < c₁ ≤ ∇²<sub>w</sub>f(w,X) ≤ c₂ &nbsp;（凸性 + 曲率有界）<br>
+        <strong>(b)</strong> Σa<sub>k</sub>=∞, Σa<sub>k</sub>²<∞ &nbsp;（步长条件）<br>
+        <strong>(c)</strong> {x<sub>k</sub>} 是 i.i.d.
+      </div>
+    </div>
+    <p style="font-size:.88rem;">则 w<sub>k</sub> 几乎必然收敛到 ∇E[f(w,X)]=0 的根。</p>
+    <div class="proof">
+      <p style="font-size:.83rem;">SGD 是特殊的 RM 算法 → 验证 RM 定理三个条件 → 收敛性自然成立。详见 Box 6.1。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📊</span> BGD vs SGD vs MBGD 对比</h4>
+    <div class="table-wrap">
+      <table>
+        <tr><th></th><th>BGD</th><th>MBGD</th><th>SGD</th></tr>
+        <tr><td class="row-label">每轮样本数</td><td>全部 n</td><td>m 个</td><td>1 个</td></tr>
+        <tr><td class="row-label">随机性</td><td style="color:var(--green)">无</td><td style="color:var(--yellow)">中等</td><td style="color:var(--pink)">最大</td></tr>
+        <tr><td class="row-label">收敛速度</td><td style="color:var(--green)">最快</td><td style="color:var(--yellow)">较快</td><td style="color:var(--pink)">较慢</td></tr>
+        <tr><td class="row-label">灵活性</td><td style="color:var(--pink)">低</td><td style="color:var(--yellow)">中等</td><td style="color:var(--green)">最高</td></tr>
+      </table>
+    </div>
+    <div class="note">MBGD 是 BGD 和 SGD 的折中。m=1 时退化为 SGD。收敛速度：BGD > MBGD > SGD，但 SGD 最灵活。</div>
+  </div>
+</div>
+
+<!-- 6.5 -->
+<div class="section" id="s65">
+  <div class="section-head">
+    <span class="section-num">6.5</span>
+    <span class="section-title">小结 <small>Summary</small></span>
+  </div>
+  <div class="card">
+    <h4><span class="icon">📝</span> 本章要点回顾</h4>
+    <ul class="bullets">
+      <li><strong>随机逼近</strong>：一大类随机迭代算法，用于求根或优化问题</li>
+      <li><strong>均值估计</strong>：从非增量式到增量式 w<sub>k+1</sub>=w<sub>k</sub>-α<sub>k</sub>(w<sub>k</sub>-x<sub>k</sub>)，贯穿全章</li>
+      <li><strong>RM 算法</strong>：黑箱求根，只需输入/输出，不需要 g 的表达式</li>
+      <li><strong>RM 定理</strong>：三个条件（单调性 + 步长 + 噪声）保证几乎必然收敛</li>
+      <li><strong>步长条件</strong> Σa<sub>k</sub>=∞, Σa<sub>k</sub>²<∞：a<sub>k</sub>=1/k 是典型选择</li>
+      <li><strong>Dvoretzky 定理</strong>：更一般的收敛分析工具，可处理随机系数和多变量</li>
+      <li><strong>SGD</strong>：用随机梯度替代真实梯度，是特殊的 RM 算法</li>
+      <li><strong>SGD 收敛模式</strong>：远离最优时快（像 GD），接近最优时波动</li>
+      <li><strong>BGD/MBGD/SGD</strong>：速度与灵活性的权衡</li>
+      <li>本章为 Ch7 时序差分学习奠定基础（TD 算法是特殊的随机逼近算法）</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 6.6 -->
+<div class="section" id="s66">
+  <div class="section-head">
+    <span class="section-num">6.6</span>
+    <span class="section-title">问答 <small>Q&amp;A</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">❓</span> 什么是随机逼近？</h4>
+    <p style="font-size:.9rem;">一大类随机迭代算法，用于求根或优化。不需要目标函数的表达式或导数。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 为什么要学随机逼近？</h4>
+    <p style="font-size:.9rem;">Ch7 的 TD 算法可以看作随机逼近算法。本章为其做准备。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 为什么反复讨论均值估计？</h4>
+    <p style="font-size:.9rem;">状态价值和动作价值都是随机变量的均值。TD 算法类似均值估计的随机逼近。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> RM 算法的优势？</h4>
+    <p style="font-size:.9rem;">黑箱技术，不需要目标函数的表达式或导数。SGD 是其特例。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> SGD 的基本思想？</h4>
+    <p style="font-size:.9rem;">用随机梯度（基于样本）替代真实梯度（基于期望）。仅需样本即可求解优化问题。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> SGD 收敛快吗？</h4>
+    <p style="font-size:.9rem;">远离最优时快（像 GD），接近最优时随机性增大、收敛变慢。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> MBGD 的优势？</h4>
+    <p style="font-size:.9rem;">比 SGD 随机性小（用更多样本），比 BGD 更灵活（不需要所有样本）。</p>
+  </div>
+</div>
+
+<div class="learning-notes">
+  <h4>📝 我的学习笔记</h4>
+  <textarea placeholder="写下你对本章的理解、困惑、与其他资料的对比..."></textarea>
+</div>
+
+<!-- Bottom nav -->
+<div class="nav-bar" style="margin-top:2rem;">
+  <a href="ch5-notes.html">← Ch5 蒙特卡洛</a>
+  <a href="notes.html">全书目录</a>
+  <a href="ch7-notes.html">Ch7 TD 方法 →</a>
+</div>
+
+<footer style="text-align:center;padding:2rem 0 1rem;color:var(--muted);font-size:.75rem;border-top:1px solid var(--border);margin-top:2rem;">
+  基于 <em>Mathematical Foundations of Reinforcement Learning</em> Ch6 整理 · Shiyu Zhao
+</footer>
+
+<script>
+function toggleProof(btn){
+  const proof=btn.closest('.theorem').querySelector('.proof');
+  proof.classList.toggle('show');
+  btn.textContent=proof.classList.contains('show')?'收起 ▶':'展开证明 ▶';
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch3 最优状态价值与BOE - 强化学习的数学原理 笔记</title>
+<style>
+  :root {
+    --bg:#0f1117;--card:#1a1d2e;--border:#2a2d3e;--text:#e0e0e0;--muted:#8888aa;
+    --accent:#34d399;--accent2:#6c8cff;--accent3:#a78bfa;--green:#34d399;
+    --yellow:#f59e0b;--pink:#f472b6;--orange:#fb923c;--cyan:#22d3ee;
+    --tag-bg:#252840;--formula-bg:#161929;--highlight:#2a2d4a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);line-height:1.8;padding:2rem;max-width:920px;margin:0 auto}
+  header{text-align:center;padding:2rem 0 1.5rem;border-bottom:1px solid var(--border);margin-bottom:2rem}
+  header .ch-label{font-size:.85rem;color:var(--accent);letter-spacing:2px;text-transform:uppercase}
+  header h1{font-size:1.8rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  header .sub{color:var(--muted);font-size:.9rem;margin-top:.3rem}
+  .nav-bar{display:flex;justify-content:space-between;margin-bottom:2rem;gap:.5rem;flex-wrap:wrap}
+  .nav-bar a{color:var(--muted);text-decoration:none;font-size:.78rem;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.35rem .7rem;transition:all .2s}
+  .nav-bar a:hover{border-color:var(--accent);color:var(--text)}
+  .section{margin-bottom:2.5rem}
+  .section-head{display:flex;align-items:center;gap:.8rem;margin-bottom:1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+  .section-num{font-size:1.4rem;font-weight:800;color:var(--accent);min-width:2.5rem}
+  .section-title{font-size:1.15rem;font-weight:600}
+  .section-title small{font-weight:400;color:var(--muted);font-size:.85rem;margin-left:.5rem}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.2rem 1.4rem;margin-bottom:1rem}
+  .card h4{font-size:.95rem;color:var(--green);margin-bottom:.6rem;display:flex;align-items:center;gap:.5rem}
+  .concept{background:var(--formula-bg);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;padding:1rem 1.2rem;margin:.8rem 0}
+  .concept .label{font-size:.75rem;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:.3rem}
+  .concept .name{font-size:1.05rem;font-weight:600;color:var(--cyan);margin-bottom:.3rem}
+  .formula{background:var(--formula-bg);border:1px solid var(--border);border-radius:10px;padding:1rem 1.4rem;margin:.8rem 0;font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:.88rem;color:var(--yellow);text-align:center;overflow-x:auto}
+  .formula-left{text-align:left}
+  .table-wrap{overflow-x:auto;margin:.8rem 0}
+  table{width:100%;border-collapse:collapse;font-size:.82rem}
+  th{background:var(--tag-bg);color:var(--accent);padding:.5rem .6rem;text-align:center;border:1px solid var(--border);font-weight:600;white-space:nowrap}
+  td{padding:.4rem .6rem;text-align:center;border:1px solid var(--border)}
+  tr:hover td{background:var(--highlight)}
+  .row-label{color:var(--accent2);font-weight:600;text-align:left!important}
+  .keypoint{background:linear-gradient(135deg,#1a2040,#1f1a35);border:1px solid var(--accent);border-radius:10px;padding:1rem 1.2rem;margin:.8rem 0}
+  .keypoint .kp-title{font-size:.8rem;color:var(--accent);font-weight:600;margin-bottom:.4rem}
+  .note{background:#1a2535;border-left:3px solid var(--cyan);border-radius:0 8px 8px 0;padding:.8rem 1rem;margin:.8rem 0;font-size:.88rem}
+  .note::before{content:"💡 "}
+  .warn{background:#2a2015;border-left:3px solid var(--yellow);border-radius:0 8px 8px 0;padding:.8rem 1rem;margin:.8rem 0;font-size:.88rem}
+  .warn::before{content:"⚠️ "}
+  ul.bullets{padding-left:1.4rem;margin:.5rem 0}
+  ul.bullets li{margin-bottom:.3rem;font-size:.9rem}
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:.8rem 0}
+  .compare>div{padding:.8rem;border-radius:10px}
+  .compare .left{background:#1a2535;border:1px solid #2a4060}
+  .compare .right{background:#251a30;border:1px solid #4a2a60}
+  .compare h5{font-size:.85rem;margin-bottom:.4rem}
+  .compare .left h5{color:var(--cyan)}
+  .compare .right h5{color:var(--pink)}
+  .derivation{background:var(--formula-bg);border:1px solid var(--border);border-radius:10px;padding:1rem 1.2rem;margin:.8rem 0;font-size:.85rem}
+  .derivation .step-label{color:var(--accent);font-size:.75rem;font-weight:600;margin-bottom:.3rem}
+  .toc{position:fixed;right:1.5rem;top:50%;transform:translateY(-50%);font-size:.7rem;z-index:100}
+  .toc a{display:block;color:var(--muted);text-decoration:none;padding:.15rem 0;transition:color .2s;white-space:nowrap}
+  .toc a:hover{color:var(--accent)}
+  .highlight-text{color:var(--yellow);font-weight:600}
+  .theorem{background:#141e2e;border:1px solid var(--accent);border-radius:12px;padding:1.2rem 1.4rem;margin:1rem 0}
+  .theorem .th-title{font-size:.85rem;color:var(--accent);font-weight:700;margin-bottom:.5rem;display:flex;align-items:center;gap:.5rem}
+  .proof-toggle{font-size:.75rem;color:var(--muted);cursor:pointer;border:1px solid var(--border);border-radius:6px;padding:.2rem .6rem;margin-left:auto;transition:all .2s}
+  .proof-toggle:hover{border-color:var(--accent);color:var(--text)}
+  .proof{display:none;margin-top:.8rem;padding-top:.8rem;border-top:1px dashed var(--border);font-size:.84rem;color:var(--muted)}
+  .proof.show{display:block}
+  @media(max-width:1100px){.toc{display:none}}
+  @media(max-width:600px){body{padding:1rem}.compare{grid-template-columns:1fr}}
+
+  .learning-notes{background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px dashed var(--accent3,#a78bfa);border-radius:12px;padding:1.2rem 1.4rem;margin:1.5rem 0}
+  .learning-notes h4{color:var(--accent3,#a78bfa);font-size:.9rem;margin-bottom:.8rem}
+  .learning-notes textarea{width:100%;min-height:120px;background:var(--formula-bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:.8rem;font-size:.88rem;font-family:inherit;resize:vertical;line-height:1.6}
+  .learning-notes textarea:focus{outline:none;border-color:var(--accent3,#a78bfa)}
+</style>
+<script>
+MathJax = {
+  tex: {
+    inlineMath: [['\(', '\)']],
+    displayMath: [['\[', '\]']],
+    processEscapes: true
+  },
+  options: {
+    skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+  }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+
+<nav class="toc">
+  <a href="#s31">3.1 策略改进</a>
+  <a href="#s32">3.2 最优策略定义</a>
+  <a href="#s33">3.3 BOE</a>
+  <a href="#s331">3.3.1 最大化</a>
+  <a href="#s332">3.3.2 矩阵形式</a>
+  <a href="#s333">3.3.3 压缩映射</a>
+  <a href="#s334">3.3.4 压缩性质</a>
+  <a href="#s34">3.4 求解最优策略</a>
+  <a href="#s35">3.5 影响因素</a>
+  <a href="#s36">3.6 小结</a>
+  <a href="#s37">3.7 Q&amp;A</a>
+</nav>
+
+<header>
+  <div class="ch-label">Chapter 3</div>
+  <h1>最优状态价值与贝尔曼最优方程</h1>
+  <div class="sub">Optimal State Values &amp; Bellman Optimality Equation · 强化学习的数学原理</div>
+</header>
+
+<div class="nav-bar">
+  <a href="ch2-notes.html">← Ch2 贝尔曼方程</a>
+  <a href="#s31">3.1</a><a href="#s32">3.2</a><a href="#s33">3.3</a><a href="#s34">3.4</a><a href="#s35">3.5</a><a href="#s36">3.6</a><a href="#s37">3.7</a>
+  <a href="notes.html">目录</a>
+</div>
+
+<div class="card" style="border-color:var(--accent2,#6c8cff);">
+  <h4 style="color:var(--accent2,#6c8cff);"><span class="icon">🔗</span> 与上一章的衔接</h4>
+  <p style="font-size:.9rem;">Ch2 的贝尔曼方程可以评估<strong>给定</strong>策略的价值。但 RL 的目标是找<strong>最优</strong>策略。本章引入<strong>贝尔曼最优方程 (BOE)</strong>，用压缩映射定理证明其解存在唯一，并对应最优策略。</p>
+</div>
+
+<!-- Overview -->
+<div class="card">
+  <h4><span class="icon">📌</span> 本章概览</h4>
+  <p style="font-size:.9rem;">RL 的最终目标是找到<strong>最优策略</strong>。本章引入<strong>最优状态价值</strong>来定义最优策略，并用<strong>贝尔曼最优方程 (BOE)</strong> 来求解。BOE 是一个非线性方程，其右端具有<strong>压缩映射</strong>性质——这是分析的关键。</p>
+  <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.6rem;">
+    <span style="font-size:.7rem;background:var(--tag-bg);color:var(--muted);padding:.15rem .5rem;border-radius:4px;">最优策略</span>
+    <span style="font-size:.7rem;background:var(--tag-bg);color:var(--muted);padding:.15rem .5rem;border-radius:4px;">BOE</span>
+    <span style="font-size:.7rem;background:var(--tag-bg);color:var(--muted);padding:.15rem .5rem;border-radius:4px;">压缩映射</span>
+    <span style="font-size:.7rem;background:var(--tag-bg);color:var(--muted);padding:.15rem .5rem;border-radius:4px;">贪心策略</span>
+    <span style="font-size:.7rem;background:var(--tag-bg);color:var(--muted);padding:.15rem .5rem;border-radius:4px;">价值迭代</span>
+    <span style="font-size:.7rem;background:var(--tag-bg);color:var(--muted);padding:.15rem .5rem;border-radius:4px;">仿射不变性</span>
+  </div>
+</div>
+
+<!-- 3.1 -->
+<div class="section" id="s31">
+  <div class="section-head">
+    <span class="section-num">3.1</span>
+    <span class="section-title">引例：如何改进策略？ <small>Motivating Example</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🤔</span> 策略改进的基本思想</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">给定一个不太好的策略（s₁ 处选 a₂ 向右 → 进禁区），如何改进？</p>
+
+    <div class="derivation">
+      <div class="step-label">Step 1：计算当前策略的状态价值</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.88rem;">
+        v(s₁)=-1+γv(s₂), &nbsp; v(s₂)=1+γv(s₄), &nbsp; v(s₃)=1+γv(s₄), &nbsp; v(s₄)=1+γv(s₄)
+      </div>
+      <p style="font-size:.85rem;color:var(--muted);">γ=0.9 时：v(s₁)=8, v(s₂)=v(s₃)=v(s₄)=10</p>
+    </div>
+
+    <div class="derivation">
+      <div class="step-label">Step 2：计算 s₁ 处所有动作的动作价值</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.88rem;">
+        q(s₁, a₁) = -1 + γv(s₁) = <span style="color:var(--pink)">6.2</span><br>
+        q(s₁, a₂) = -1 + γv(s₂) = <span style="color:var(--orange)">8</span><br>
+        q(s₁, a₃) = &nbsp;0 + γv(s₃) = <span style="color:var(--green)">9</span> ← 最大！<br>
+        q(s₁, a₄) = -1 + γv(s₁) = <span style="color:var(--pink)">6.2</span><br>
+        q(s₁, a₅) = &nbsp;0 + γv(s₁) = <span style="color:var(--muted)">7.2</span>
+      </div>
+    </div>
+
+    <div class="keypoint">
+      <div class="kp-title">💡 策略改进的核心思想</div>
+      <p style="font-size:.9rem;">将策略更新为选择<strong>动作价值最大</strong>的动作：a₃（向下）的 q 值最大 → 更新策略在 s₁ 处选 a₃ → 得到更好的策略。</p>
+      <p style="font-size:.88rem;margin-top:.3rem;color:var(--muted);">这是许多 RL 算法的基本思想。</p>
+    </div>
+  </div>
+</div>
+
+<!-- 3.2 -->
+<div class="section" id="s32">
+  <div class="section-head">
+    <span class="section-num">3.2</span>
+    <span class="section-title">最优状态价值与最优策略 <small>Definitions</small></span>
+  </div>
+
+  <div class="concept">
+    <div class="label">定义 3.1</div>
+    <div class="name">最优策略与最优状态价值</div>
+    <p style="font-size:.9rem;">策略 π* 是<strong>最优的</strong>，当且仅当：</p>
+    <div class="formula" style="font-size:.95rem;">
+      v<sub>π*</sub>(s) ≥ v<sub>π</sub>(s), &nbsp; ∀s ∈ S, &nbsp; ∀π
+    </div>
+    <p style="font-size:.88rem;">即：π* 的状态价值在<strong>每个状态</strong>上都不低于任何其他策略。π* 的状态价值就是<strong>最优状态价值</strong>。</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">❓</span> 必须回答的基本问题</h4>
+    <ul class="bullets">
+      <li><strong>存在性：</strong>最优策略是否存在？</li>
+      <li><strong>唯一性：</strong>最优策略是否唯一？</li>
+      <li><strong>随机性：</strong>最优策略是随机的还是确定性的？</li>
+      <li><strong>算法：</strong>如何求得最优策略和最优状态价值？</li>
+    </ul>
+    <p style="font-size:.85rem;color:var(--muted);margin-top:.3rem;">本章将逐一回答这些问题。</p>
+  </div>
+</div>
+
+<!-- 3.3 -->
+<div class="section" id="s33">
+  <div class="section-head">
+    <span class="section-num">3.3</span>
+    <span class="section-title">贝尔曼最优方程 <small>Bellman Optimality Equation (BOE)</small></span>
+  </div>
+
+  <div class="concept">
+    <div class="label">核心方程</div>
+    <div class="name">贝尔曼最优方程 BOE</div>
+    <div class="formula" style="font-size:.92rem;text-align:left;">
+      v(s) = max<sub>π∈Π(s)</sub> Σ<sub>a</sub> π(a|s) [ Σ<sub>r</sub> p(r|s,a)·r + γ Σ<sub>s'</sub> p(s'|s,a)·v(s') ]
+    </div>
+    <p style="font-size:.88rem;margin-top:.5rem;">等价形式：</p>
+    <div class="formula" style="font-size:.92rem;">
+      v(s) = max<sub>π∈Π(s)</sub> Σ<sub>a</sub> π(a|s) · q(s, a)
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔑</span> BOE vs 贝尔曼方程</h4>
+    <div class="table-wrap">
+      <table>
+        <tr><th></th><th>贝尔曼方程 (Ch2)</th><th>BOE (Ch3)</th></tr>
+        <tr><td class="row-label">策略</td><td>给定策略 π</td><td>选择最优 π</td></tr>
+        <tr><td class="row-label">运算</td><td>加权求和 Σ</td><td>最大化 max</td></tr>
+        <tr><td class="row-label">性质</td><td>线性方程</td><td>非线性方程</td></tr>
+        <tr><td class="row-label">求解</td><td>闭式/迭代</td><td>压缩映射定理</td></tr>
+        <tr><td class="row-label">结果</td><td>策略的状态价值</td><td>最优状态价值 + 最优策略</td></tr>
+      </table>
+    </div>
+    <div class="note">BOE 是一种<strong>特殊的贝尔曼方程</strong>——对应策略为最优策略的贝尔曼方程。</div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">❓</span> BOE 需要回答的问题</h4>
+    <ul class="bullets">
+      <li><strong>存在性：</strong>这个方程有解吗？</li>
+      <li><strong>唯一性：</strong>解唯一吗？</li>
+      <li><strong>算法：</strong>如何求解？</li>
+      <li><strong>最优性：</strong>解与最优策略的关系？</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 3.3.1 -->
+<div class="section" id="s331">
+  <div class="section-head">
+    <span class="section-num">3.3.1</span>
+    <span class="section-title">BOE 右端的最大化</span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🧩</span> 两个未知数怎么解？</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">BOE 中 v(s) 和 π(a|s) 都是未知数。关键思想：<strong>逐个求解</strong>。</p>
+
+    <div class="derivation">
+      <div class="step-label">类比例子</div>
+      <p style="font-size:.85rem;">x = max<sub>y</sub>(2x - 1 - y²)</p>
+      <p style="font-size:.85rem;">① 先解 y：不论 x 为何值，max<sub>y</sub>(2x-1-y²) = 2x-1（y*=0 时取到）</p>
+      <p style="font-size:.85rem;">② 再解 x：x = 2x-1 → x=1</p>
+    </div>
+
+    <div class="derivation">
+      <div class="step-label">BOE 中的最大化</div>
+      <p style="font-size:.85rem;margin-bottom:.5rem;">目标：max<sub>π</sub> Σ<sub>a</sub> π(a|s) · q(s,a)，其中 Σ π(a|s) = 1</p>
+      <p style="font-size:.85rem;">结论：将所有概率集中在 q 值最大的动作上：</p>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.88rem;">
+        π*(a|s) = 1 &nbsp; if a = a* = arg max<sub>a</sub> q(s,a)<br>
+        π*(a|s) = 0 &nbsp; if a ≠ a*
+      </div>
+    </div>
+
+    <div class="keypoint">
+      <div class="kp-title">⭐ 最优策略是贪心的</div>
+      <p style="font-size:.9rem;">最优策略在每个状态选择<strong>动作价值最大</strong>的动作（确定性贪心策略）。</p>
+    </div>
+  </div>
+</div>
+
+<!-- 3.3.2 -->
+<div class="section" id="s332">
+  <div class="section-head">
+    <span class="section-num">3.3.2</span>
+    <span class="section-title">BOE 的矩阵-向量形式</span>
+  </div>
+
+  <div class="concept">
+    <div class="label">矩阵形式</div>
+    <div class="name">BOE 的紧凑表达</div>
+    <div class="formula" style="font-size:1.05rem;">
+      <strong>v = max<sub>π∈Π</sub> (r<sub>π</sub> + γP<sub>π</sub>v)</strong>
+    </div>
+    <p style="font-size:.88rem;margin-top:.5rem;">其中 max 按元素执行。</p>
+  </div>
+
+  <div class="derivation">
+    <div class="step-label">定义函数 f(v)</div>
+    <div class="formula" style="font-size:.95rem;">
+      f(v) ≐ max<sub>π∈Π</sub> (r<sub>π</sub> + γP<sub>π</sub>v)
+    </div>
+    <p style="font-size:.88rem;margin-top:.3rem;">则 BOE 简化为：</p>
+    <div class="formula" style="font-size:1.05rem;">
+      <strong>v = f(v)</strong> &nbsp;&nbsp; ← 不动点方程！
+    </div>
+  </div>
+</div>
+
+<!-- 3.3.3 -->
+<div class="section" id="s333">
+  <div class="section-head">
+    <span class="section-num">3.3.3</span>
+    <span class="section-title">压缩映射定理 <small>Contraction Mapping Theorem</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📖</span> 基本概念</h4>
+    <div class="table-wrap">
+      <table>
+        <tr><th>概念</th><th>定义</th></tr>
+        <tr><td class="row-label">不动点</td><td style="text-align:left;">若 f(x*) = x*，则 x* 是 f 的不动点</td></tr>
+        <tr><td class="row-label">压缩映射</td><td style="text-align:left;">∃ γ∈(0,1) 使得 ‖f(x₁)-f(x₂)‖ ≤ γ‖x₁-x₂‖, ∀x₁,x₂</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📝</span> 压缩映射示例</h4>
+    <div class="compare">
+      <div class="left">
+        <h5>f(x) = 0.5x</h5>
+        <p style="font-size:.82rem;">不动点：x*=0</p>
+        <p style="font-size:.82rem;">压缩系数：0.5</p>
+      </div>
+      <div class="right">
+        <h5>f(x) = 0.5 sin(x)</h5>
+        <p style="font-size:.82rem;">不动点：x*=0</p>
+        <p style="font-size:.82rem;">由中值定理证压缩性</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="theorem">
+    <div class="th-title">
+      <span>📐</span> 定理 3.1：压缩映射定理
+      <span class="proof-toggle" onclick="toggleProof(this)">展开证明 ▶</span>
+    </div>
+    <p style="font-size:.88rem;">若 f 是压缩映射，则方程 x = f(x) 满足：</p>
+    <ul class="bullets">
+      <li><strong>存在性：</strong>存在不动点 x* 满足 f(x*) = x*</li>
+      <li><strong>唯一性：</strong>不动点 x* 唯一</li>
+      <li><strong>算法：</strong>迭代 x<sub>k+1</sub> = f(x<sub>k</sub>) 对任意初值 x₀ 收敛到 x*，且<strong>指数级收敛</strong></li>
+    </ul>
+    <div class="proof">
+      <p style="margin-bottom:.5rem;"><strong>证明思路（4 部分）：</strong></p>
+      <p style="font-size:.83rem;margin-bottom:.3rem;"><strong>Part 1 - 收敛性：</strong>利用 Cauchy 序列。由压缩性 ‖x<sub>k+1</sub>-x<sub>k</sub>‖ ≤ γ<sup>k</sup>‖x₁-x₀‖，进一步 ‖x<sub>m</sub>-x<sub>n</sub>‖ ≤ γ<sup>n</sup>/(1-γ) · ‖x₁-x₀‖ → 0，故 {x<sub>k</sub>} 是 Cauchy 序列，必收敛。</p>
+      <p style="font-size:.83rem;margin-bottom:.3rem;"><strong>Part 2 - 不动点：</strong>‖f(x<sub>k</sub>)-x<sub>k</sub>‖ = ‖x<sub>k+1</sub>-x<sub>k</sub>‖ → 0，故极限 f(x*)=x*。</p>
+      <p style="font-size:.83rem;margin-bottom:.3rem;"><strong>Part 3 - 唯一性：</strong>若有另一不动点 x'，则 ‖x'-x*‖ = ‖f(x')-f(x*)‖ ≤ γ‖x'-x*‖，因 γ<1，只能 ‖x'-x*‖=0。</p>
+      <p style="font-size:.83rem;"><strong>Part 4 - 收敛速度：</strong>‖x*-x<sub>n</sub>‖ ≤ γ<sup>n</sup>/(1-γ) · ‖x₁-x₀‖，指数级收敛。</p>
+    </div>
+  </div>
+</div>
+
+<!-- 3.3.4 -->
+<div class="section" id="s334">
+  <div class="section-head">
+    <span class="section-num">3.3.4</span>
+    <span class="section-title">BOE 右端的压缩性质</span>
+  </div>
+
+  <div class="theorem">
+    <div class="th-title">
+      <span>📐</span> 定理 3.2：f(v) 的压缩性质
+      <span class="proof-toggle" onclick="toggleProof(this)">展开证明 ▶</span>
+    </div>
+    <div class="formula" style="font-size:.95rem;">
+      ‖f(v₁) - f(v₂)‖<sub>∞</sub> ≤ γ · ‖v₁ - v₂‖<sub>∞</sub>
+    </div>
+    <p style="font-size:.88rem;margin-top:.5rem;">其中 γ∈(0,1) 是折扣率，‖·‖<sub>∞</sub> 是最大范数（向量元素绝对值的最大值）。</p>
+    <div class="proof">
+      <p style="font-size:.83rem;margin-bottom:.3rem;"><strong>证明思路：</strong></p>
+      <p style="font-size:.83rem;margin-bottom:.3rem;">设 π₁* = arg max(r<sub>π</sub>+γP<sub>π</sub>v₁)，π₂* = arg max(r<sub>π</sub>+γP<sub>π</sub>v₂)。</p>
+      <p style="font-size:.83rem;margin-bottom:.3rem;">由最优性：f(v₁) = r<sub>π₁*</sub>+γP<sub>π₁*</sub>v₁ ≥ r<sub>π₂*</sub>+γP<sub>π₂*</sub>v₁</p>
+      <p style="font-size:.83rem;margin-bottom:.3rem;">同理：f(v₂) ≥ r<sub>π₁*</sub>+γP<sub>π₁*</sub>v₂</p>
+      <p style="font-size:.83rem;margin-bottom:.3rem;">两式相减：f(v₁)-f(v₂) ≤ γP<sub>π₁*</sub>(v₁-v₂)</p>
+      <p style="font-size:.83rem;margin-bottom:.3rem;">利用 P<sub>π</sub> 是随机矩阵（每行和=1，元素≥0）：|p<sub>i</sub><sup>T</sup>(v₁-v₂)| ≤ ‖v₁-v₂‖<sub>∞</sub></p>
+      <p style="font-size:.83rem;">故 ‖f(v₁)-f(v₂)‖<sub>∞</sub> ≤ γ‖v₁-v₂‖<sub>∞</sub> ✓</p>
+    </div>
+  </div>
+
+  <div class="keypoint">
+    <div class="kp-title">🔗 关键逻辑链</div>
+    <p style="font-size:.9rem;">
+      f(v) 是压缩映射 → 压缩映射定理适用 → BOE 有唯一不动点解 → 迭代算法收敛
+    </p>
+  </div>
+</div>
+
+<!-- 3.4 -->
+<div class="section" id="s34">
+  <div class="section-head">
+    <span class="section-num">3.4</span>
+    <span class="section-title">从 BOE 求解最优策略 <small>Solving Optimal Policy</small></span>
+  </div>
+
+  <div class="theorem">
+    <div class="th-title">📐 定理 3.3：存在性、唯一性与算法</div>
+    <p style="font-size:.88rem;">BOE v = f(v) = max<sub>π</sub>(r<sub>π</sub>+γP<sub>π</sub>v) 总存在<strong>唯一解</strong> v*，可用迭代法求解：</p>
+    <div class="formula" style="font-size:1rem;">
+      v<sub>k+1</sub> = max<sub>π∈Π</sub> (r<sub>π</sub> + γP<sub>π</sub>v<sub>k</sub>), &nbsp; k = 0,1,2,...
+    </div>
+    <p style="font-size:.88rem;margin-top:.3rem;">v<sub>k</sub> 对任意初值 v₀ <strong>指数级收敛</strong>到 v*。</p>
+    <div class="note">这个迭代算法就是下一章要介绍的<strong>价值迭代 (Value Iteration)</strong>。</div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔓</span> 求解流程</h4>
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap;margin:.5rem 0;">
+      <div style="background:var(--tag-bg);border:1px solid var(--border);border-radius:8px;padding:.5rem .8rem;flex:1;min-width:140px;text-align:center;">
+        <div style="font-size:.7rem;color:var(--accent);font-weight:700;">Step 1</div>
+        <div style="font-size:.85rem;">求解 v*（迭代法）</div>
+      </div>
+      <div style="display:flex;align-items:center;color:var(--muted);font-size:1.2rem;">→</div>
+      <div style="background:var(--tag-bg);border:1px solid var(--border);border-radius:8px;padding:.5rem .8rem;flex:1;min-width:140px;text-align:center;">
+        <div style="font-size:.7rem;color:var(--accent);font-weight:700;">Step 2</div>
+        <div style="font-size:.85rem;">求解 π*（贪心）</div>
+      </div>
+      <div style="display:flex;align-items:center;color:var(--muted);font-size:1.2rem;">→</div>
+      <div style="background:var(--tag-bg);border:1px solid var(--border);border-radius:8px;padding:.5rem .8rem;flex:1;min-width:140px;text-align:center;">
+        <div style="font-size:.7rem;color:var(--accent);font-weight:700;">验证</div>
+        <div style="font-size:.85rem;">v* = v<sub>π*</sub></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="theorem">
+    <div class="th-title">📐 定理 3.4：最优性证明</div>
+    <p style="font-size:.88rem;">v* 是最优状态价值，π* 是最优策略：</p>
+    <div class="formula" style="font-size:.95rem;">
+      v* = v<sub>π*</sub> ≥ v<sub>π</sub>, &nbsp; ∀π
+    </div>
+  </div>
+
+  <div class="theorem">
+    <div class="th-title">📐 定理 3.5：贪心最优策略</div>
+    <p style="font-size:.88rem;">确定性贪心策略：</p>
+    <div class="formula" style="font-size:.92rem;">
+      π*(a|s) = 1 &nbsp; if a = a*(s) = arg max<sub>a</sub> q*(s,a)<br>
+      π*(a|s) = 0 &nbsp; if a ≠ a*(s)
+    </div>
+    <p style="font-size:.88rem;margin-top:.3rem;">其中 q*(s,a) = Σ<sub>r</sub> p(r|s,a)·r + γ Σ<sub>s'</sub> p(s'|s,a)·v*(s')</p>
+    <p style="font-size:.85rem;color:var(--muted);margin-top:.3rem;">始终存在一个<strong>确定性贪心</strong>最优策略。</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">💡</span> 最优策略的性质</h4>
+    <ul class="bullets">
+      <li><strong>v* 唯一</strong>，但最优策略<strong>不一定唯一</strong>（可能有多个最优策略对应同一个 v*）</li>
+      <li>最优策略可以是<strong>随机的或确定性的</strong></li>
+      <li>但<strong>一定存在</strong>一个确定性贪心最优策略</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 3.5 -->
+<div class="section" id="s35">
+  <div class="section-head">
+    <span class="section-num">3.5</span>
+    <span class="section-title">影响最优策略的因素 <small>Factors Influencing Optimal Policies</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🎛️</span> 三大影响因素</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">从 BOE 的表达式可以看出，最优策略由以下因素决定：</p>
+    <ul class="bullets">
+      <li><strong>奖励值 r</strong>（即时奖励的设计）</li>
+      <li><strong>折扣率 γ</strong>（对远期奖励的重视程度）</li>
+      <li><strong>系统模型</strong> p(s'|s,a), p(r|s,a)（环境动力学）</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📊</span> 折扣率 γ 的影响</h4>
+    <div class="table-wrap">
+      <table>
+        <tr><th>γ 值</th><th>策略特点</th><th>行为描述</th></tr>
+        <tr><td style="color:var(--green);">γ = 0.9</td><td>远视</td><td style="text-align:left;font-size:.82rem;">敢冒险穿过禁区以更快到达目标</td></tr>
+        <tr><td style="color:var(--yellow);">γ = 0.5</td><td>中等</td><td style="text-align:left;font-size:.82rem;">绕远路避开所有禁区</td></tr>
+        <tr><td style="color:var(--pink);">γ = 0</td><td>极度短视</td><td style="text-align:left;font-size:.82rem;">只看即时奖励，无法到达目标</td></tr>
+      </table>
+    </div>
+    <div class="keypoint" style="margin-top:.8rem;">
+      <div class="kp-title">📐 状态价值的空间分布</div>
+      <p style="font-size:.88rem;">离目标越近的状态，状态价值越大（因为折扣率使远距离轨迹的价值衰减）。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">💰</span> 奖励值的影响</h4>
+    <p style="font-size:.88rem;">增大禁区惩罚（r<sub>forbidden</sub> 从 -1 → -10）→ 最优策略严格避开所有禁区。</p>
+  </div>
+
+  <div class="theorem">
+    <div class="th-title">
+      <span>📐</span> 定理 3.6：奖励的仿射不变性
+      <span class="proof-toggle" onclick="toggleProof(this)">展开证明 ▶</span>
+    </div>
+    <p style="font-size:.88rem;">若所有奖励 r 变为 αr + β（α>0），则：</p>
+    <div class="formula" style="font-size:.95rem;">
+      v' = αv* + β/(1-γ) · <strong>1</strong>
+    </div>
+    <p style="font-size:.88rem;margin-top:.5rem;">即最优状态价值也是仿射变换。因此<strong>最优策略不变</strong>（动作间的相对大小不变）。</p>
+    <div class="proof">
+      <p style="font-size:.83rem;">证明思路：将 v' = αv* + c<strong>1</strong>（c=β/(1-γ)）代入新的 BOE，利用 P<sub>π</sub><strong>1</strong> = <strong>1</strong> 可验证等式成立。由于 v' 是 v* 的仿射变换，q 值的相对排序不变，贪心策略相同。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🚫</span> 最优策略不会绕远路</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">即使 r<sub>other</sub>=0（移动不惩罚），最优策略也不会走无意义的弯路。</p>
+    <div class="compare">
+      <div class="left">
+        <h5>直走（最优）</h5>
+        <p style="font-size:.82rem;">s₂ → s₄</p>
+        <p style="font-size:.82rem;color:var(--green);">return = 1/(1-γ) = 10</p>
+      </div>
+      <div class="right">
+        <h5>绕路（非最优）</h5>
+        <p style="font-size:.82rem;">s₂ → s₁ → s₃ → s₄</p>
+        <p style="font-size:.82rem;color:var(--pink);">return = γ²/(1-γ) = 8.1</p>
+      </div>
+    </div>
+    <div class="warn">不需要给每步加负奖励来鼓励快速到达目标！折扣率 γ 本身就会惩罚绕远路。添加相同的奖励是仿射变换，不改变最优策略。</div>
+  </div>
+</div>
+
+<!-- 3.6 -->
+<div class="section" id="s36">
+  <div class="section-head">
+    <span class="section-num">3.6</span>
+    <span class="section-title">小结 <small>Summary</small></span>
+  </div>
+  <div class="card">
+    <h4><span class="icon">📝</span> 本章要点回顾</h4>
+    <ul class="bullets">
+      <li><strong>最优策略</strong>：状态价值在所有状态上都不低于任何其他策略</li>
+      <li><strong>BOE</strong>：v = max<sub>π</sub>(r<sub>π</sub>+γP<sub>π</sub>v) — 非线性不动点方程</li>
+      <li><strong>压缩映射</strong>：f(v) 满足 ‖f(v₁)-f(v₂)‖<sub>∞</sub> ≤ γ‖v₁-v₂‖<sub>∞</sub></li>
+      <li><strong>存在性 & 唯一性</strong>：v* 总存在且唯一（压缩映射定理保证）</li>
+      <li><strong>迭代算法</strong>：v<sub>k+1</sub> = max<sub>π</sub>(r<sub>π</sub>+γP<sub>π</sub>v<sub>k</sub>)，指数级收敛（= 价值迭代）</li>
+      <li><strong>贪心最优策略</strong>：一定存在确定性贪心最优策略</li>
+      <li><strong>最优策略不唯一</strong>，但 v* 唯一</li>
+      <li><strong>仿射不变性</strong>：奖励的仿射变换不改变最优策略</li>
+      <li><strong>折扣率自动避免绕路</strong>：不需要额外惩罚</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 3.7 -->
+<div class="section" id="s37">
+  <div class="section-head">
+    <span class="section-num">3.7</span>
+    <span class="section-title">问答 <small>Q&amp;A</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">❓</span> 最优策略的定义？</h4>
+    <p style="font-size:.9rem;">状态价值在所有状态上 ≥ 任何其他策略。<strong>注意</strong>：此定义仅适用于表格型 RL；函数逼近时需不同指标（Ch8, Ch9）。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> BOE 为什么重要？</h4>
+    <p style="font-size:.9rem;">它同时刻画了最优策略和最优状态价值。求解它就得到了最优策略。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> BOE 是贝尔曼方程吗？</h4>
+    <p style="font-size:.9rem;">是的，是对应最优策略的特殊贝尔曼方程。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 解唯一吗？</h4>
+    <p style="font-size:.9rem;">v* 唯一。最优策略不唯一（可能有多个对应同一个 v*）。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 关键分析性质是什么？</h4>
+    <p style="font-size:.9rem;">BOE 右端是压缩映射 → 可用压缩映射定理分析。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 最优策略存在吗？唯一吗？</h4>
+    <p style="font-size:.9rem;">一定存在。不一定唯一。可以是随机或确定性的，但一定存在确定性贪心最优策略。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 如何获得最优策略？</h4>
+    <p style="font-size:.9rem;">用定理 3.3 的迭代算法（价值迭代）求解 BOE。全书所有 RL 算法都旨在不同设定下获得最优策略。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 减小 γ 的影响？</h4>
+    <p style="font-size:.9rem;">策略变得短视——不敢冒险，即使可能获得更大累积回报。γ=0 时极度短视，只看即时奖励。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 等量增加所有奖励会怎样？</h4>
+    <p style="font-size:.9rem;">仿射变换 → 最优策略不变，但最优状态价值会增大。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 需要给每步加负奖励来避免绕路吗？</h4>
+    <p style="font-size:.9rem;">不需要！① 加相同奖励是仿射变换，不改变最优策略；② 折扣率 γ 本身就会惩罚绕远路。</p>
+  </div>
+</div>
+
+<div class="learning-notes">
+  <h4>📝 我的学习笔记</h4>
+  <textarea placeholder="写下你对本章的理解、困惑、与其他资料的对比..."></textarea>
+</div>
+
+<!-- Bottom nav -->
+<div class="nav-bar" style="margin-top:2rem;">
+  <a href="ch2-notes.html">← Ch2 贝尔曼方程</a>
+  <a href="notes.html">全书目录</a>
+  <a href="ch4-notes.html">Ch4 价值/策略迭代 →</a>
+</div>
+
+<footer style="text-align:center;padding:2rem 0 1rem;color:var(--muted);font-size:.75rem;border-top:1px solid var(--border);margin-top:2rem;">
+  基于 <em>Mathematical Foundations of Reinforcement Learning</em> Ch3 整理 · Shiyu Zhao
+</footer>
+
+<script>
+function toggleProof(btn){
+  const proof=btn.closest('.theorem').querySelector('.proof');
+  proof.classList.toggle('show');
+  btn.textContent=proof.classList.contains('show')?'收起证明 ▶':'展开证明 ▶';
+}
+</script>
+</body>
+</html>

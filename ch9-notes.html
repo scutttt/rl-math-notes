@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch9 策略梯度方法 - 强化学习的数学原理 笔记</title>
+<style>
+  :root {
+    --bg:#0f1117;--card:#1a1d2e;--border:#2a2d3e;--text:#e0e0e0;--muted:#8888aa;
+    --accent:#4ade80;--accent2:#6c8cff;--green:#34d399;
+    --yellow:#f59e0b;--pink:#f472b6;--orange:#fb923c;--cyan:#22d3ee;
+    --tag-bg:#252840;--formula-bg:#161929;--highlight:#2a2d4a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);line-height:1.8;padding:2rem;max-width:920px;margin:0 auto}
+  header{text-align:center;padding:2rem 0 1.5rem;border-bottom:1px solid var(--border);margin-bottom:2rem}
+  header .ch-label{font-size:.85rem;color:var(--accent);letter-spacing:2px;text-transform:uppercase}
+  header h1{font-size:1.8rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  header .sub{color:var(--muted);font-size:.9rem;margin-top:.3rem}
+  .nav-bar{display:flex;justify-content:space-between;margin-bottom:2rem;gap:.5rem;flex-wrap:wrap}
+  .nav-bar a{color:var(--muted);text-decoration:none;font-size:.78rem;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.35rem .7rem;transition:all .2s}
+  .nav-bar a:hover{border-color:var(--accent);color:var(--text)}
+  .section{margin-bottom:2.5rem}
+  .section-head{display:flex;align-items:center;gap:.8rem;margin-bottom:1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+  .section-num{font-size:1.4rem;font-weight:800;color:var(--accent);min-width:2.5rem}
+  .section-title{font-size:1.15rem;font-weight:600}
+  .section-title small{font-weight:400;color:var(--muted);font-size:.85rem;margin-left:.5rem}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.2rem 1.4rem;margin-bottom:1rem}
+  .card h4{font-size:.95rem;color:var(--green);margin-bottom:.6rem;display:flex;align-items:center;gap:.5rem}
+  .concept{background:var(--formula-bg);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;padding:1rem 1.2rem;margin:.8rem 0}
+  .concept .label{font-size:.75rem;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:.3rem}
+  .concept .name{font-size:1.05rem;font-weight:600;color:var(--cyan);margin-bottom:.3rem}
+  .formula{background:var(--formula-bg);border:1px solid var(--border);border-radius:10px;padding:1rem 1.4rem;margin:.8rem 0;font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:.88rem;color:var(--yellow);text-align:center;overflow-x:auto}
+  .formula-left{text-align:left}
+  .keypoint{background:linear-gradient(135deg,#1a2040,#1f1a35);border:1px solid var(--accent);border-radius:10px;padding:1rem 1.2rem;margin:.8rem 0}
+  .keypoint .kp-title{font-size:.8rem;color:var(--accent);font-weight:600;margin-bottom:.4rem}
+  .note{background:#1a2535;border-left:3px solid var(--cyan);border-radius:0 8px 8px 0;padding:.8rem 1rem;margin:.8rem 0;font-size:.88rem}
+  .note::before{content:"💡 "}
+  .warn{background:#2a2015;border-left:3px solid var(--yellow);border-radius:0 8px 8px 0;padding:.8rem 1rem;margin:.8rem 0;font-size:.88rem}
+  .warn::before{content:"⚠️ "}
+  ul.bullets{padding-left:1.4rem;margin:.5rem 0}
+  ul.bullets li{margin-bottom:.3rem;font-size:.9rem}
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:.8rem 0}
+  .compare>div{padding:.8rem;border-radius:10px}
+  .compare .left{background:#1a2535;border:1px solid #2a4060}
+  .compare .right{background:#251a30;border:1px solid #4a2a60}
+  .compare h5{font-size:.85rem;margin-bottom:.4rem}
+  .compare .left h5{color:var(--cyan)}
+  .compare .right h5{color:var(--pink)}
+  .derivation{background:var(--formula-bg);border:1px solid var(--border);border-radius:10px;padding:1rem 1.2rem;margin:.8rem 0;font-size:.85rem}
+  .derivation .step-label{color:var(--accent);font-size:.75rem;font-weight:600;margin-bottom:.3rem}
+  .toc{position:fixed;right:1.5rem;top:50%;transform:translateY(-50%);font-size:.7rem;z-index:100}
+  .toc a{display:block;color:var(--muted);text-decoration:none;padding:.15rem 0;transition:color .2s;white-space:nowrap}
+  .toc a:hover{color:var(--accent)}
+  .highlight-text{color:var(--yellow);font-weight:600}
+  .theorem{background:#141e2e;border:1px solid var(--accent);border-radius:12px;padding:1.2rem 1.4rem;margin:1rem 0}
+  .theorem .th-title{font-size:.85rem;color:var(--accent);font-weight:700;margin-bottom:.5rem;display:flex;align-items:center;gap:.5rem}
+  .proof-toggle{font-size:.75rem;color:var(--muted);cursor:pointer;border:1px solid var(--border);border-radius:6px;padding:.2rem .6rem;margin-left:auto;transition:all .2s}
+  .proof-toggle:hover{border-color:var(--accent);color:var(--text)}
+  .proof{display:none;margin-top:.8rem;padding-top:.8rem;border-top:1px dashed var(--border);font-size:.84rem;color:var(--muted)}
+  .proof.show{display:block}
+  .flow{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:.8rem 0;justify-content:center}
+  .flow-item{background:var(--tag-bg);border:1px solid var(--border);border-radius:8px;padding:.4rem .7rem;font-size:.8rem;text-align:center}
+  .flow-arrow{color:var(--muted);font-size:.9rem}
+  .table-wrap{overflow-x:auto;margin:.8rem 0}
+  table{width:100%;border-collapse:collapse;font-size:.82rem}
+  th{background:var(--tag-bg);color:var(--accent);padding:.5rem .6rem;text-align:center;border:1px solid var(--border);font-weight:600;white-space:nowrap}
+  td{padding:.4rem .6rem;text-align:center;border:1px solid var(--border)}
+  tr:hover td{background:var(--highlight)}
+  .row-label{color:var(--accent2);font-weight:600;text-align:left!important}
+  .algo{background:#111828;border:1px solid var(--accent);border-radius:12px;padding:1.2rem 1.4rem;margin:1rem 0}
+  .algo .algo-title{font-size:.85rem;color:var(--accent);font-weight:700;margin-bottom:.8rem}
+  .algo pre{font-size:.8rem;color:var(--muted);line-height:1.6;white-space:pre-wrap;overflow-x:auto}
+  .algo code{color:var(--cyan)}
+  @media(max-width:1100px){.toc{display:none}}
+  @media(max-width:600px){body{padding:1rem}.compare{grid-template-columns:1fr}}
+
+  .learning-notes{background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px dashed var(--accent3,#a78bfa);border-radius:12px;padding:1.2rem 1.4rem;margin:1.5rem 0}
+  .learning-notes h4{color:var(--accent3,#a78bfa);font-size:.9rem;margin-bottom:.8rem}
+  .learning-notes textarea{width:100%;min-height:120px;background:var(--formula-bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:.8rem;font-size:.88rem;font-family:inherit;resize:vertical;line-height:1.6}
+  .learning-notes textarea:focus{outline:none;border-color:var(--accent3,#a78bfa)}
+</style>
+<script>
+MathJax = {
+  tex: {
+    inlineMath: [['\(', '\)']],
+    displayMath: [['\[', '\]']],
+    processEscapes: true
+  },
+  options: {
+    skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+  }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+
+<nav class="toc">
+  <a href="#s90">概述</a>
+  <a href="#s91">9.1 策略表示</a>
+  <a href="#s92">9.2 指标</a>
+  <a href="#s93">9.3 梯度</a>
+  <a href="#s94">9.4 REINFORCE</a>
+  <a href="#s95">9.5 小结</a>
+  <a href="#s96">9.6 Q&amp;A</a>
+</nav>
+
+<header>
+  <div class="ch-label">Chapter 9</div>
+  <h1>策略梯度方法</h1>
+  <div class="sub">Policy Gradient Methods · 强化学习的数学原理</div>
+</header>
+
+<div class="nav-bar">
+  <a href="ch8-notes.html">← Ch8 值函数方法</a>
+  <a href="#s91">9.1</a><a href="#s92">9.2</a><a href="#s93">9.3</a><a href="#s94">9.4</a><a href="#s95">9.5</a><a href="#s96">9.6</a>
+  <a href="notes.html">目录</a>
+</div>
+
+<div class="card" style="border-color:var(--accent2,#6c8cff);">
+  <h4 style="color:var(--accent2,#6c8cff);"><span class="icon">🔗</span> 与上一章的衔接</h4>
+  <p style="font-size:.9rem;">Ch8 用函数逼近表示<strong>价值</strong>。本章更进一步：用函数表示<strong>策略</strong> π(a|s,θ)。这是从 value-based 到 policy-based 的大步跨越。通过定义标量指标、推导梯度、梯度上升来学习最优策略。</p>
+</div>
+
+<!-- Overview -->
+<div class="card" id="s90">
+  <h4><span class="icon">📌</span> 本章概览</h4>
+  <p style="font-size:.9rem;">从<strong>基于价值</strong>（value-based）转向<strong>基于策略</strong>（policy-based）方法。策略用参数化函数 π(a|s,θ) 表示，通过优化标量指标的梯度来学习最优策略。</p>
+  <div class="flow">
+    <div class="flow-item" style="border-color:var(--cyan);">9.1 策略表示</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-item" style="border-color:var(--green);">9.2 定义指标</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-item" style="border-color:var(--accent);">9.3 推导梯度</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-item" style="border-color:var(--pink);">9.4 REINFORCE</div>
+  </div>
+  <div class="keypoint">
+    <div class="kp-title">⭐ 三大优势</div>
+    <ul class="bullets">
+      <li>处理大规模状态/动作空间更高效</li>
+      <li>更强的泛化能力，样本利用更高效</li>
+      <li>可处理连续动作空间</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 9.1 -->
+<div class="section" id="s91">
+  <div class="section-head">
+    <span class="section-num">9.1</span>
+    <span class="section-title">策略表示：从表到函数</span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔄</span> 表格 vs 函数表示</h4>
+    <div class="compare">
+      <div class="left">
+        <h5>表格表示</h5>
+        <p style="font-size:.85rem;">存储 π(a|s) 的概率表</p>
+        <p style="font-size:.82rem;color:var(--muted);">直接查表、直接改写</p>
+      </div>
+      <div class="right">
+        <h5>函数表示</h5>
+        <p style="font-size:.85rem;">π(a|s, θ)，θ 是参数向量</p>
+        <p style="font-size:.82rem;color:var(--muted);">输入 (s,a) 计算概率<br>通过更新 θ 间接更新策略</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📐</span> Softmax 策略</h4>
+    <div class="formula" style="font-size:.92rem;">
+      π(a|s, θ) = e<sup>h(s,a,θ)</sup> / Σ<sub>a'</sub> e<sup>h(s,a',θ)</sup>
+    </div>
+    <p style="font-size:.88rem;">h(s,a,θ) 是偏好函数。可用神经网络实现：输入 s，输出层 softmax → 所有动作概率之和 = 1。</p>
+    <div class="note">π(a|s,θ) > 0 对所有 a → 策略天然具有探索性。</div>
+  </div>
+</div>
+
+<!-- 9.2 -->
+<div class="section" id="s92">
+  <div class="section-head">
+    <span class="section-num">9.2</span>
+    <span class="section-title">定义最优策略的指标 <small>Metrics</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📊</span> 两种指标</h4>
+    <div class="compare">
+      <div class="left">
+        <h5>指标 1：平均状态价值 v̄<sub>π</sub></h5>
+        <div class="formula" style="font-size:.88rem;">v̄<sub>π</sub> = Σ d(s)v<sub>π</sub>(s)</div>
+        <p style="font-size:.82rem;color:var(--muted);">d(s) 是状态权重（可独立于 π 或用平稳分布 d<sub>π</sub>）</p>
+      </div>
+      <div class="right">
+        <h5>指标 2：平均奖励 r̄<sub>π</sub></h5>
+        <div class="formula" style="font-size:.88rem;">r̄<sub>π</sub> = Σ d<sub>π</sub>(s)r<sub>π</sub>(s)</div>
+        <p style="font-size:.82rem;color:var(--muted);">d<sub>π</sub> 是平稳分布，r<sub>π</sub>(s) 是即时奖励期望</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📝</span> 等价表达汇总</h4>
+    <div class="table-wrap">
+      <table>
+        <tr><th>指标</th><th>表达 1</th><th>表达 2</th><th>表达 3</th></tr>
+        <tr><td class="row-label">v̄<sub>π</sub></td><td>Σ d(s)v<sub>π</sub>(s)</td><td>E<sub>S~d</sub>[v<sub>π</sub>(S)]</td><td>lim E[Σ γ<sup>t</sup>R<sub>t+1</sub>]</td></tr>
+        <tr><td class="row-label">r̄<sub>π</sub></td><td>Σ d<sub>π</sub>(s)r<sub>π</sub>(s)</td><td>E<sub>S~d<sub>π</sub></sub>[r<sub>π</sub>(S)]</td><td>lim 1/n E[Σ R<sub>t+1</sub>]</td></tr>
+      </table>
+    </div>
+    <div class="note">折扣情况下：r̄<sub>π</sub> = (1-γ)v̄<sub>π</sub> → 两个指标可同时最大化。</div>
+  </div>
+</div>
+
+<!-- 9.3 -->
+<div class="section" id="s93">
+  <div class="section-head">
+    <span class="section-num">9.3</span>
+    <span class="section-title">指标的梯度 <small>Policy Gradient Theorem</small></span>
+  </div>
+
+  <div class="theorem">
+    <div class="th-title">
+      <span>📐</span> 定理 9.1：策略梯度定理（本章最重要结果）
+    </div>
+    <div class="formula" style="font-size:1rem;">
+      ∇<sub>θ</sub>J(θ) = Σ<sub>s</sub> η(s) Σ<sub>a</sub> ∇<sub>θ</sub>π(a|s,θ) · q<sub>π</sub>(s,a)
+    </div>
+    <p style="font-size:.88rem;margin-top:.5rem;">紧凑期望形式：</p>
+    <div class="formula" style="font-size:1.05rem;">
+      <strong>∇<sub>θ</sub>J(θ) = E[∇<sub>θ</sub> ln π(A|S,θ) · q<sub>π</sub>(S,A)]</strong>
+    </div>
+    <p style="font-size:.88rem;margin-top:.3rem;">S ~ η, A ~ π(S,θ)</p>
+
+    <div class="derivation" style="margin-top:.8rem;">
+      <div class="step-label">从求和到期望的推导</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.84rem;">
+        ∇<sub>θ</sub>π(a|s,θ) = π(a|s,θ) · ∇<sub>θ</sub>ln π(a|s,θ) &nbsp;（对数导数技巧）<br><br>
+        代入 → Σ<sub>a</sub> π(a|s,θ)∇<sub>θ</sub>ln π(a|s,θ)·q(s,a) = E<sub>A~π</sub>[∇<sub>θ</sub>ln π(A|s,θ)·q(s,A)]
+      </div>
+    </div>
+
+    <div class="note">π(a|s,θ) 必须 > 0（用 softmax 保证）→ ln 有定义。</div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📋</span> 不同场景的梯度</h4>
+    <div class="table-wrap">
+      <table>
+        <tr><th>场景</th><th>J(θ)</th><th>梯度</th><th>η</th></tr>
+        <tr><td class="row-label">折扣 v̄⁰<sub>π</sub></td><td>d<sub>0</sub><sup>T</sup>v<sub>π</sub></td><td>E[∇ln π · q]</td><td>ρ<sub>π</sub>（折扣转移概率）</td></tr>
+        <tr><td class="row-label">折扣 r̄<sub>π</sub></td><td>d<sub>π</sub><sup>T</sup>r<sub>π</sub></td><td>≈ E[∇ln π · q]</td><td>d<sub>π</sub>（平稳分布）</td></tr>
+        <tr><td class="row-label">无折扣 r̄<sub>π</sub></td><td>d<sub>π</sub><sup>T</sup>r<sub>π</sub></td><td>= E[∇ln π · q]</td><td>d<sub>π</sub>（严格成立）</td></tr>
+      </table>
+    </div>
+    <div class="note">所有场景的梯度形式相同 → 统一定理 9.1。无折扣情况最优雅（严格等式）。</div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📐</span> 关键引理</h4>
+    <div class="derivation">
+      <div class="step-label">引理 9.1：折扣下 v̄<sub>π</sub> 与 r̄<sub>π</sub> 等价</div>
+      <div class="formula" style="font-size:.92rem;">r̄<sub>π</sub> = (1-γ)v̄<sub>π</sub></div>
+      <p style="font-size:.84rem;color:var(--muted);">证明：由贝尔曼方程 v<sub>π</sub>=r<sub>π</sub>+γP<sub>π</sub>v<sub>π</sub>，左乘 d<sub>π</sub><sup>T</sup> → v̄<sub>π</sub> = r̄<sub>π</sub> + γv̄<sub>π</sub></p>
+    </div>
+    <div class="theorem">
+      <div class="th-title">
+        <span>📐</span> 引理 9.2：v<sub>π</sub>(s) 的梯度
+        <span class="proof-toggle" onclick="toggleProof(this)">展开证明 ▶</span>
+      </div>
+      <div class="formula" style="font-size:.88rem;">∇<sub>θ</sub>v<sub>π</sub>(s) = Σ<sub>s'</sub> Pr<sub>π</sub>(s'|s) Σ<sub>a</sub> ∇<sub>θ</sub>π(a|s',θ) q<sub>π</sub>(s',a)</div>
+      <p style="font-size:.84rem;color:var(--muted);">Pr<sub>π</sub>(s'|s) = Σ<sub>k</sub> γ<sup>k</sup>[P<sub>π</sub><sup>k</sup>]<sub>ss'</sub> = [(I-γP<sub>π</sub>)⁻¹]<sub>ss'</sub>（折扣总转移概率）</p>
+      <div class="proof">
+        <div class="step-label">证明（基于 PDF 原文 Box 9.2）</div>
+        <p style="font-size:.83rem;margin-bottom:.3rem;">① 对 v<sub>π</sub>(s) = Σ<sub>a</sub> π(a|s) q<sub>π</sub>(s,a) 求梯度：</p>
+        <div class="formula formula-left" style="border:none;padding:.2rem 0;font-size:.82rem;">
+          ∇v<sub>π</sub>(s) = Σ<sub>a</sub> [∇π(a|s)·q<sub>π</sub>(s,a) + π(a|s)·∇q<sub>π</sub>(s,a)]
+        </div>
+        <p style="font-size:.83rem;margin-bottom:.3rem;">② 由 q<sub>π</sub>(s,a) = r(s,a) + γ Σ p(s'|s,a) v<sub>π</sub>(s')，r 与 θ 无关：</p>
+        <div class="formula formula-left" style="border:none;padding:.2rem 0;font-size:.82rem;">
+          ∇q<sub>π</sub>(s,a) = γ Σ<sub>s'</sub> p(s'|s,a) ∇v<sub>π</sub>(s')
+        </div>
+        <p style="font-size:.83rem;margin-bottom:.3rem;">③ 代入整理，令 u(s) = Σ<sub>a</sub> ∇π(a|s) q<sub>π</sub>(s,a)：</p>
+        <div class="formula formula-left" style="border:none;padding:.2rem 0;font-size:.82rem;">
+          ∇v<sub>π</sub>(s) = u(s) + γ Σ<sub>s'</sub> [P<sub>π</sub>]<sub>ss'</sub> ∇v<sub>π</sub>(s')
+        </div>
+        <p style="font-size:.83rem;margin-bottom:.3rem;">④ 矩阵形式：∇v<sub>π</sub> = u + γ(P<sub>π</sub>⊗I<sub>m</sub>)∇v<sub>π</sub></p>
+        <p style="font-size:.83rem;margin-bottom:.3rem;">⑤ 解线性方程：</p>
+        <div class="formula formula-left" style="border:none;padding:.2rem 0;font-size:.82rem;">
+          ∇v<sub>π</sub> = [(I-γP<sub>π</sub>)⁻¹ ⊗ I<sub>m</sub>] u
+        </div>
+        <p style="font-size:.83rem;">⑥ 取第 s 个分量：∇v<sub>π</sub>(s) = Σ<sub>s'</sub> [(I-γP<sub>π</sub>)⁻¹]<sub>ss'</sub> u(s') = Σ<sub>s'</sub> Pr<sub>π</sub>(s'|s) Σ<sub>a</sub> ∇π(a|s') q<sub>π</sub>(s',a) ✓</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 9.4 -->
+<div class="section" id="s94">
+  <div class="section-head">
+    <span class="section-num">9.4</span>
+    <span class="section-title">蒙特卡洛策略梯度 (REINFORCE)</span>
+  </div>
+
+  <div class="concept">
+    <div class="label">核心算法</div>
+    <div class="name">REINFORCE — 用 MC 估计替代真实梯度</div>
+    <div class="formula" style="font-size:1rem;">
+      θ<sub>t+1</sub> = θ<sub>t</sub> + α · ∇<sub>θ</sub>ln π(a<sub>t</sub>|s<sub>t</sub>,θ<sub>t</sub>) · q<sub>t</sub>(s<sub>t</sub>,a<sub>t</sub>)
+    </div>
+    <p style="font-size:.88rem;">q<sub>t</sub>(s<sub>t</sub>,a<sub>t</sub>) 用 MC 回报估计。</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔍</span> 算法解读</h4>
+    <div class="derivation">
+      <div class="step-label">改写为梯度上升形式</div>
+      <div class="formula" style="font-size:.92rem;">
+        θ<sub>t+1</sub> = θ<sub>t</sub> + α · <span style="color:var(--green);">β<sub>t</sub></span> · ∇<sub>θ</sub>π(a<sub>t</sub>|s<sub>t</sub>,θ<sub>t</sub>)
+      </div>
+      <p style="font-size:.88rem;">其中 <span style="color:var(--green);">β<sub>t</sub></span> = q<sub>t</sub>(s<sub>t</sub>,a<sub>t</sub>) / π(a<sub>t</sub>|s<sub>t</sub>,θ<sub>t</sub>)</p>
+    </div>
+
+    <div class="compare" style="margin-top:.5rem;">
+      <div class="left">
+        <h5>β<sub>t</sub> ≥ 0 时</h5>
+        <p style="font-size:.85rem;">π(a<sub>t</sub>|s<sub>t</sub>) 增强<br>→ 好动作的概率增大</p>
+      </div>
+      <div class="right">
+        <h5>β<sub>t</sub> < 0 时</h5>
+        <p style="font-size:.85rem;">π(a<sub>t</sub>|s<sub>t</sub>) 减弱<br>→ 差动作的概率减小</p>
+      </div>
+    </div>
+
+    <div class="keypoint">
+      <div class="kp-title">⚖️ 探索-利用平衡</div>
+      <p style="font-size:.88rem;">β<sub>t</sub> ∝ q<sub>t</sub>（利用好动作）+ β<sub>t</sub> ∝ 1/π（探索低概率动作）</p>
+    </div>
+  </div>
+
+  <div class="algo">
+    <div class="algo-title">Algorithm 9.1：REINFORCE</div>
+    <pre>初始化 θ, γ∈(0,1), α>0
+
+<span code>for</span> 每条轨迹:
+    按 π(θ) 生成轨迹 {s₀,a₀,r₁,...,s<sub>T-1</sub>,a<sub>T-1</sub>,r<sub>T</sub>}
+    <span code>for</span> t = 0, 1, ..., T-1:
+        q<sub>t</sub>(s<sub>t</sub>,a<sub>t</sub>) = Σ<sub>k=t+1</sub><sup>T</sup> γ<sup>k-t-1</sup> r<sub>k</sub> &nbsp;&nbsp; <span code># MC 估计</span>
+        θ ← θ + α · ∇<sub>θ</sub>ln π(a<sub>t</sub>|s<sub>t</sub>,θ) · q<sub>t</sub>(s<sub>t</sub>,a<sub>t</sub>)</pre>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📌</span> 采样注意事项</h4>
+    <ul class="bullets">
+      <li><strong>S 的采样</strong>：应从 η（平稳分布或折扣转移分布）采样 → 长期行为</li>
+      <li><strong>A 的采样</strong>：应从 π(A|S,θ) 采样 → <span style="color:var(--pink)">On-policy</span></li>
+      <li>实际实现：先生成整条轨迹，再用每个样本更新 θ（更高效）</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 9.5 -->
+<div class="section" id="s95">
+  <div class="section-head">
+    <span class="section-num">9.5</span>
+    <span class="section-title">小结 <small>Summary</small></span>
+  </div>
+  <div class="card">
+    <h4><span class="icon">📝</span> 本章要点回顾</h4>
+    <ul class="bullets">
+      <li><strong>策略梯度</strong>：基于策略（policy-based）的方法，全书从价值方法到策略方法的大步跨越</li>
+      <li><strong>基本思想</strong>：定义标量指标 J(θ) → 梯度上升优化</li>
+      <li><strong>策略梯度定理</strong>：∇J(θ) = E[∇ln π · q<sub>π</sub>]，所有场景形式统一</li>
+      <li><strong>三种指标</strong>：v̄⁰<sub>π</sub>, v̄<sub>π</sub>, r̄<sub>π</sub>，折扣下等价（r̄=(1-γ)v̄）</li>
+      <li><strong>对数导数技巧</strong>：∇π = π·∇ln π → 将梯度转为期望</li>
+      <li><strong>REINFORCE</strong>：MC 估计 q 值，最简单的策略梯度算法</li>
+      <li><strong>On-policy</strong>：REINFORCE 是 on-policy 算法</li>
+      <li><strong>探索-利用</strong>：β<sub>t</sub> = q/π 自动平衡</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 9.6 -->
+<div class="section" id="s96">
+  <div class="section-head">
+    <span class="section-num">9.6</span>
+    <span class="section-title">问答 <small>Q&amp;A</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">❓</span> 策略梯度的基本思想？</h4>
+    <p style="font-size:.9rem;">定义标量指标 → 推导梯度 → 梯度上升优化。核心是策略梯度定理（定理 9.1）。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 最复杂的部分？</h4>
+    <p style="font-size:.9rem;">梯度推导。需区分多种场景（不同指标、折扣/无折扣）。熟悉定理 9.1 结果即可，不必掌握证明。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 用什么指标？</h4>
+    <p style="font-size:.9rem;">v̄<sub>π</sub>, v̄⁰<sub>π</sub>, r̄<sub>π</sub> 都可以，梯度形式相似。表达式 E[Σγ<sup>t</sup>R] 和 lim 1/n E[ΣR] 在文献中最常见。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 为什么有 ln？</h4>
+    <p style="font-size:.9rem;">引入自然对数是为了将梯度表达为期望值，从而可用随机梯度近似。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 为什么要学无折扣情况？</h4>
+    <p style="font-size:.9rem;">r̄<sub>π</sub> 的定义对折扣/无折扣都有效。无折扣下梯度更优雅（严格等式，非近似）。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> REINFORCE 做了什么？</h4>
+    <p style="font-size:.9rem;">看 θ<sub>t+1</sub>=θ<sub>t</sub>+αβ<sub>t</sub>∇π 的形式：β≥0 时增强好动作概率，β<0 时减弱差动作概率。</p>
+  </div>
+</div>
+
+<div class="learning-notes">
+  <h4>📝 我的学习笔记</h4>
+  <textarea placeholder="写下你对本章的理解、困惑、与其他资料的对比..."></textarea>
+</div>
+
+<!-- Bottom nav -->
+<div class="nav-bar" style="margin-top:2rem;">
+  <a href="ch8-notes.html">← Ch8 值函数方法</a>
+  <a href="notes.html">全书目录</a>
+  <a href="ch10-notes.html">Ch10 Actor-Critic →</a>
+</div>
+
+<footer style="text-align:center;padding:2rem 0 1rem;color:var(--muted);font-size:.75rem;border-top:1px solid var(--border);margin-top:2rem;">
+  基于 <em>Mathematical Foundations of Reinforcement Learning</em> Ch9 整理 · Shiyu Zhao
+</footer>
+
+<script>
+function toggleProof(btn){
+  const proof=btn.closest('.theorem').querySelector('.proof');
+  proof.classList.toggle('show');
+  btn.textContent=proof.classList.contains('show')?'收起 ▶':'展开 ▶';
+}
+</script>
+</body>
+</html>

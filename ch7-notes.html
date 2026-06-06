@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch7 时序差分方法 - 强化学习的数学原理 笔记</title>
+<style>
+  :root {
+    --bg:#0f1117;--card:#1a1d2e;--border:#2a2d3e;--text:#e0e0e0;--muted:#8888aa;
+    --accent:#fb923c;--accent2:#6c8cff;--accent3:#a78bfa;--green:#34d399;
+    --yellow:#f59e0b;--pink:#f472b6;--orange:#fb923c;--cyan:#22d3ee;
+    --tag-bg:#252840;--formula-bg:#161929;--highlight:#2a2d4a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);line-height:1.8;padding:2rem;max-width:920px;margin:0 auto}
+  header{text-align:center;padding:2rem 0 1.5rem;border-bottom:1px solid var(--border);margin-bottom:2rem}
+  header .ch-label{font-size:.85rem;color:var(--accent);letter-spacing:2px;text-transform:uppercase}
+  header h1{font-size:1.8rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  header .sub{color:var(--muted);font-size:.9rem;margin-top:.3rem}
+  .nav-bar{display:flex;justify-content:space-between;margin-bottom:2rem;gap:.5rem;flex-wrap:wrap}
+  .nav-bar a{color:var(--muted);text-decoration:none;font-size:.78rem;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.35rem .7rem;transition:all .2s}
+  .nav-bar a:hover{border-color:var(--accent);color:var(--text)}
+  .section{margin-bottom:2.5rem}
+  .section-head{display:flex;align-items:center;gap:.8rem;margin-bottom:1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+  .section-num{font-size:1.4rem;font-weight:800;color:var(--accent);min-width:2.5rem}
+  .section-title{font-size:1.15rem;font-weight:600}
+  .section-title small{font-weight:400;color:var(--muted);font-size:.85rem;margin-left:.5rem}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.2rem 1.4rem;margin-bottom:1rem}
+  .card h4{font-size:.95rem;color:var(--green);margin-bottom:.6rem;display:flex;align-items:center;gap:.5rem}
+  .concept{background:var(--formula-bg);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;padding:1rem 1.2rem;margin:.8rem 0}
+  .concept .label{font-size:.75rem;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:.3rem}
+  .concept .name{font-size:1.05rem;font-weight:600;color:var(--cyan);margin-bottom:.3rem}
+  .formula{background:var(--formula-bg);border:1px solid var(--border);border-radius:10px;padding:1rem 1.4rem;margin:.8rem 0;font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:.88rem;color:var(--yellow);text-align:center;overflow-x:auto}
+  .formula-left{text-align:left}
+  .keypoint{background:linear-gradient(135deg,#1a2040,#1f1a35);border:1px solid var(--accent);border-radius:10px;padding:1rem 1.2rem;margin:.8rem 0}
+  .keypoint .kp-title{font-size:.8rem;color:var(--accent);font-weight:600;margin-bottom:.4rem}
+  .note{background:#1a2535;border-left:3px solid var(--cyan);border-radius:0 8px 8px 0;padding:.8rem 1rem;margin:.8rem 0;font-size:.88rem}
+  .note::before{content:"💡 "}
+  .warn{background:#2a2015;border-left:3px solid var(--yellow);border-radius:0 8px 8px 0;padding:.8rem 1rem;margin:.8rem 0;font-size:.88rem}
+  .warn::before{content:"⚠️ "}
+  ul.bullets{padding-left:1.4rem;margin:.5rem 0}
+  ul.bullets li{margin-bottom:.3rem;font-size:.9rem}
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:.8rem 0}
+  .compare>div{padding:.8rem;border-radius:10px}
+  .compare .left{background:#1a2535;border:1px solid #2a4060}
+  .compare .right{background:#251a30;border:1px solid #4a2a60}
+  .compare h5{font-size:.85rem;margin-bottom:.4rem}
+  .compare .left h5{color:var(--cyan)}
+  .compare .right h5{color:var(--pink)}
+  .derivation{background:var(--formula-bg);border:1px solid var(--border);border-radius:10px;padding:1rem 1.2rem;margin:.8rem 0;font-size:.85rem}
+  .derivation .step-label{color:var(--accent);font-size:.75rem;font-weight:600;margin-bottom:.3rem}
+  .toc{position:fixed;right:1.5rem;top:50%;transform:translateY(-50%);font-size:.7rem;z-index:100}
+  .toc a{display:block;color:var(--muted);text-decoration:none;padding:.15rem 0;transition:color .2s;white-space:nowrap}
+  .toc a:hover{color:var(--accent)}
+  .highlight-text{color:var(--yellow);font-weight:600}
+  .theorem{background:#141e2e;border:1px solid var(--accent);border-radius:12px;padding:1.2rem 1.4rem;margin:1rem 0}
+  .theorem .th-title{font-size:.85rem;color:var(--accent);font-weight:700;margin-bottom:.5rem;display:flex;align-items:center;gap:.5rem}
+  .proof-toggle{font-size:.75rem;color:var(--muted);cursor:pointer;border:1px solid var(--border);border-radius:6px;padding:.2rem .6rem;margin-left:auto;transition:all .2s}
+  .proof-toggle:hover{border-color:var(--accent);color:var(--text)}
+  .proof{display:none;margin-top:.8rem;padding-top:.8rem;border-top:1px dashed var(--border);font-size:.84rem;color:var(--muted)}
+  .proof.show{display:block}
+  .flow{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:.8rem 0;justify-content:center}
+  .flow-item{background:var(--tag-bg);border:1px solid var(--border);border-radius:8px;padding:.4rem .7rem;font-size:.8rem;text-align:center}
+  .flow-arrow{color:var(--muted);font-size:.9rem}
+  .table-wrap{overflow-x:auto;margin:.8rem 0}
+  table{width:100%;border-collapse:collapse;font-size:.82rem}
+  th{background:var(--tag-bg);color:var(--accent);padding:.5rem .6rem;text-align:center;border:1px solid var(--border);font-weight:600;white-space:nowrap}
+  td{padding:.4rem .6rem;text-align:center;border:1px solid var(--border)}
+  tr:hover td{background:var(--highlight)}
+  .row-label{color:var(--accent2);font-weight:600;text-align:left!important}
+  .algo{background:#111828;border:1px solid var(--accent);border-radius:12px;padding:1.2rem 1.4rem;margin:1rem 0}
+  .algo .algo-title{font-size:.85rem;color:var(--accent);font-weight:700;margin-bottom:.8rem}
+  .algo pre{font-size:.8rem;color:var(--muted);line-height:1.6;white-space:pre-wrap;overflow-x:auto}
+  .algo code{color:var(--cyan)}
+  @media(max-width:1100px){.toc{display:none}}
+  @media(max-width:600px){body{padding:1rem}.compare{grid-template-columns:1fr}}
+
+  .learning-notes{background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px dashed var(--accent3,#a78bfa);border-radius:12px;padding:1.2rem 1.4rem;margin:1.5rem 0}
+  .learning-notes h4{color:var(--accent3,#a78bfa);font-size:.9rem;margin-bottom:.8rem}
+  .learning-notes textarea{width:100%;min-height:120px;background:var(--formula-bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:.8rem;font-size:.88rem;font-family:inherit;resize:vertical;line-height:1.6}
+  .learning-notes textarea:focus{outline:none;border-color:var(--accent3,#a78bfa)}
+</style>
+<script>
+MathJax = {
+  tex: {
+    inlineMath: [['\(', '\)']],
+    displayMath: [['\[', '\]']],
+    processEscapes: true
+  },
+  options: {
+    skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+  }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+
+<nav class="toc">
+  <a href="#s70">概述</a>
+  <a href="#s71">7.1 TD 状态价值</a>
+  <a href="#s72">7.2 Sarsa</a>
+  <a href="#s73">7.3 n-step Sarsa</a>
+  <a href="#s74">7.4 Q-learning</a>
+  <a href="#s75">7.5 统一视角</a>
+  <a href="#s76">7.6 小结</a>
+  <a href="#s77">7.7 Q&amp;A</a>
+</nav>
+
+<header>
+  <div class="ch-label">Chapter 7</div>
+  <h1>时序差分方法</h1>
+  <div class="sub">Temporal-Difference Methods · 强化学习的数学原理</div>
+</header>
+
+<div class="nav-bar">
+  <a href="ch6-notes.html">← Ch6 随机逼近</a>
+  <a href="#s71">7.1</a><a href="#s72">7.2</a><a href="#s73">7.3</a><a href="#s74">7.4</a><a href="#s75">7.5</a><a href="#s76">7.6</a><a href="#s77">7.7</a>
+  <a href="notes.html">目录</a>
+</div>
+
+<div class="card" style="border-color:var(--accent2,#6c8cff);">
+  <h4 style="color:var(--accent2,#6c8cff);"><span class="icon">🔗</span> 与上一章的衔接</h4>
+  <p style="font-size:.9rem;">Ch5 的 MC 必须等轨迹结束才能更新（非增量），Ch6 给了随机逼近工具。本章用这些工具解决核心问题：<strong>如何每步更新价值估计？</strong>TD 学习 = 求解贝尔曼方程的随机逼近算法。从 TD(0) 到 Sarsa 到 Q-learning，一路推导。</p>
+</div>
+
+<!-- Overview -->
+<div class="card" id="s70">
+  <h4><span class="icon">📌</span> 本章概览</h4>
+  <p style="font-size:.9rem;">TD 学习是<strong>无模型、增量式</strong>的 RL 算法。可以看作求解贝尔曼方程或 BOE 的<strong>随机逼近算法</strong>。</p>
+  <div class="flow">
+    <div class="flow-item" style="border-color:var(--cyan);">7.1 TD（状态价值）</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-item" style="border-color:var(--green);">7.2 Sarsa（动作价值）</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-item" style="border-color:var(--accent3);">7.3 n-step Sarsa</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-item" style="border-color:var(--pink);">7.4 Q-learning（最优）</div>
+  </div>
+</div>
+
+<!-- 7.1 -->
+<div class="section" id="s71">
+  <div class="section-head">
+    <span class="section-num">7.1</span>
+    <span class="section-title">TD 学习状态价值</span>
+  </div>
+
+  <div class="concept">
+    <div class="label">核心算法</div>
+    <div class="name">TD(0) 状态价值估计</div>
+    <div class="formula" style="font-size:1rem;">
+      v<sub>t+1</sub>(s<sub>t</sub>) = v<sub>t</sub>(s<sub>t</sub>) - α<sub>t</sub>(s<sub>t</sub>) · [v<sub>t</sub>(s<sub>t</sub>) - (r<sub>t+1</sub> + γv<sub>t</sub>(s<sub>t+1</sub>))]
+    </div>
+    <p style="font-size:.88rem;">只更新被访问的状态 s<sub>t</sub>，其他状态不变。</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔧</span> 算法结构分解</h4>
+    <div class="formula formula-left" style="font-size:.9rem;">
+      新估计 = 当前估计 - α · [<span style="color:var(--cyan);">当前估计</span> - <span style="color:var(--green);">TD 目标</span>]<br><br>
+      <span style="color:var(--green);">TD 目标</span>：v̄<sub>t</sub> = r<sub>t+1</sub> + γv<sub>t</sub>(s<sub>t+1</sub>)<br>
+      <span style="color:var(--pink);">TD 误差</span>：δ<sub>t</sub> = v<sub>t</sub>(s<sub>t</sub>) - v̄<sub>t</sub>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">💡</span> 为什么这样设计？</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">TD 算法是用 RM 算法求解<strong>贝尔曼期望方程</strong>：</p>
+    <div class="formula" style="font-size:.92rem;">
+      v<sub>π</sub>(s) = E[R<sub>t+1</sub> + γv<sub>π</sub>(S<sub>t+1</sub>) | S<sub>t</sub>=s]
+    </div>
+    <div class="derivation">
+      <div class="step-label">RM 推导（Box 7.1）</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.84rem;">
+        令 g(v) = v - E[r + γv<sub>π</sub>(s')]<br>
+        噪声观测：g̃ = v - (r + γv<sub>t</sub>(s'))<br>
+        RM 更新：v<sub>t+1</sub> = v<sub>t</sub> - α·g̃ → 就是 TD 算法！
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📐</span> TD 目标和 TD 误差的含义</h4>
+    <div class="compare">
+      <div class="left">
+        <h5>TD 目标 v̄<sub>t</sub></h5>
+        <p style="font-size:.85rem;">算法试图将 v(s<sub>t</sub>) 驱向的目标值</p>
+        <div class="formula" style="font-size:.82rem;">|v<sub>t+1</sub> - v̄| = |1-α|·|v<sub>t</sub> - v̄| < |v<sub>t</sub> - v̄|</div>
+        <p style="font-size:.78rem;color:var(--muted);">新估计比旧估计更接近 TD 目标</p>
+      </div>
+      <div class="right">
+        <h5>TD 误差 δ<sub>t</sub></h5>
+        <p style="font-size:.85rem;">两个时间步之间的差异 = 估计的"新信息"</p>
+        <div class="formula" style="font-size:.82rem;">E[δ<sub>t</sub> | S<sub>t</sub>=s] = 0（当 v<sub>t</sub>=v<sub>π</sub> 时）</div>
+        <p style="font-size:.78rem;color:var(--muted);">估计准确时 TD 误差期望为零</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">⚖️</span> TD vs MC 对比</h4>
+    <div class="table-wrap">
+      <table>
+        <tr><th></th><th>TD 学习</th><th>MC 学习</th></tr>
+        <tr><td class="row-label">增量式</td><td style="color:var(--green)">✅ 每步更新</td><td style="color:var(--pink)">❌ 等轨迹结束</td></tr>
+        <tr><td class="row-label">持续任务</td><td style="color:var(--green)">✅ 支持</td><td style="color:var(--pink)">❌ 只支持幕式</td></tr>
+        <tr><td class="row-label">自举</td><td style="color:var(--yellow)">✅ 需要初始猜测</td><td style="color:var(--green)">❌ 不需要</td></tr>
+        <tr><td class="row-label">估计方差</td><td style="color:var(--green)">低（少随机变量）</td><td style="color:var(--pink)">高（多随机变量）</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="theorem">
+    <div class="th-title">
+      <span>📐</span> 定理 7.1：TD 学习的收敛性
+      <span class="proof-toggle" onclick="toggleProof(this)">展开证明思路 ▶</span>
+    </div>
+    <p style="font-size:.88rem;">若 Σα<sub>t</sub>(s)=∞ 且 Σα<sub>t</sub>²(s)<∞（对所有 s），则 v<sub>t</sub>(s) → v<sub>π</sub>(s) 几乎必然。</p>
+    <div class="proof">
+      <p style="font-size:.83rem;margin-bottom:.3rem;">利用定理 6.3（Dvoretzky 推广）。令 Δ<sub>t</sub>(s) = v<sub>t</sub>(s) - v<sub>π</sub>(s)：</p>
+      <p style="font-size:.83rem;margin-bottom:.3rem;">Δ<sub>t+1</sub>(s) = (1-α<sub>t</sub>(s))Δ<sub>t</sub>(s) + α<sub>t</sub>(s)η<sub>t</sub>(s)</p>
+      <p style="font-size:.83rem;margin-bottom:.3rem;">验证条件 2：|E[η<sub>t</sub>(s)]| = γ|Σ p(s'|s<sub>t</sub>)[v<sub>t</sub>(s')-v<sub>π</sub>(s')]| ≤ γ‖Δ<sub>t</sub>‖<sub>∞</sub></p>
+      <p style="font-size:.83rem;">→ 收敛 ✓</p>
+    </div>
+    <div class="note">实践中 α 常取小常数（因策略不断变化），虽不满足 Σα²<∞，仍能在期望意义下收敛。</div>
+  </div>
+</div>
+
+<!-- 7.2 -->
+<div class="section" id="s72">
+  <div class="section-head">
+    <span class="section-num">7.2</span>
+    <span class="section-title">TD 学习动作价值：Sarsa</span>
+  </div>
+
+  <div class="concept">
+    <div class="label">核心算法</div>
+    <div class="name">Sarsa — 命名来源：(s, a, r, s', a')</div>
+    <div class="formula" style="font-size:1rem;">
+      q<sub>t+1</sub>(s<sub>t</sub>,a<sub>t</sub>) = q<sub>t</sub>(s<sub>t</sub>,a<sub>t</sub>) - α<sub>t</sub> · [q<sub>t</sub>(s<sub>t</sub>,a<sub>t</sub>) - (r<sub>t+1</sub> + γq<sub>t</sub>(s<sub>t+1</sub>,a<sub>t+1</sub>))]
+    </div>
+    <p style="font-size:.88rem;">TD 算法的动作价值版本。求解：q<sub>π</sub>(s,a) = E[R + γq<sub>π</sub>(S',A') | s,a]</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔄</span> Sarsa + 策略改进 = 最优策略学习</h4>
+    <div class="algo">
+      <div class="algo-title">Algorithm 7.1：Sarsa 学习最优策略</div>
+      <pre><span code>for</span> 每条轨迹:
+    在 s₀ 按 ε-greedy 策略生成 a₀
+    <span code>for</span> 每步 t:
+        执行 a<sub>t</sub>，观测 r<sub>t+1</sub>, s<sub>t+1</sub>
+        按 ε-greedy 策略生成 a<sub>t+1</sub>
+        <span code># 策略评估</span>
+        q(s<sub>t</sub>,a<sub>t</sub>) ← q(s<sub>t</sub>,a<sub>t</sub>) - α[q(s<sub>t</sub>,a<sub>t</sub>) - (r<sub>t+1</sub> + γq(s<sub>t+1</sub>,a<sub>t+1</sub>))]
+        <span code># 策略改进（ε-greedy）</span>
+        更新 π 为基于新 q 值的 ε-greedy 策略</pre>
+    </div>
+    <div class="note">每步只更新一个 (s,a) 对的 q 值，然后立即更新策略 → GPI 思想。策略用 ε-greedy 保证探索。</div>
+  </div>
+
+  <div class="theorem">
+    <div class="th-title">📐 定理 7.2：Sarsa 的收敛性</div>
+    <p style="font-size:.88rem;">若 Σα<sub>t</sub>(s,a)=∞ 且 Σα<sub>t</sub>²(s,a)<∞（对所有 (s,a)），则 q<sub>t</sub>(s,a) → q<sub>π</sub>(s,a) 几乎必然。</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📐</span> Expected Sarsa（Sarsa 变体，Box 7.4）</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">TD 目标中用<strong>期望值</strong>替代采样值：</p>
+    <div class="formula" style="font-size:.92rem;">
+      q<sub>t+1</sub>(s<sub>t</sub>,a<sub>t</sub>) = q<sub>t</sub>(s<sub>t</sub>,a<sub>t</sub>) - α<sub>t</sub> · [q<sub>t</sub>(s<sub>t</sub>,a<sub>t</sub>) - (r<sub>t+1</sub> + γ <span style="color:var(--green);">E[q<sub>t</sub>(s<sub>t+1</sub>, A)]</span>)]
+    </div>
+    <p style="font-size:.88rem;">其中 E[q<sub>t</sub>(s<sub>t+1</sub>, A)] = Σ<sub>a</sub> π(a|s<sub>t+1</sub>) q<sub>t</sub>(s<sub>t+1</sub>, a) = v<sub>t</sub>(s<sub>t+1</sub>)</p>
+    <div class="compare">
+      <div class="left">
+        <h5>Sarsa</h5>
+        <p style="font-size:.82rem;">TD 目标 = r + γq(s', <span style="color:var(--cyan);">a'</span>)<br>涉及 5 个随机变量</p>
+      </div>
+      <div class="right">
+        <h5>Expected Sarsa</h5>
+        <p style="font-size:.82rem;">TD 目标 = r + γ <span style="color:var(--green);">E[q(s', A)]</span><br>涉及 4 个随机变量（少 a'）</p>
+      </div>
+    </div>
+    <div class="note">Expected Sarsa 消除了 a' 的随机性 → <strong>方差更小</strong>。代价是需要计算期望（稍增计算量）。它求解的仍是贝尔曼方程。</div>
+  </div>
+</div>
+
+<!-- 7.3 -->
+<div class="section" id="s73">
+  <div class="section-head">
+    <span class="section-num">7.3</span>
+    <span class="section-title">n-step Sarsa</span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔗</span> 回报的不同分解</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">G<sub>t</sub> = R<sub>t+1</sub> + γR<sub>t+2</sub> + γ²R<sub>t+3</sub> + ... 可以分解为：</p>
+    <div class="formula formula-left" style="font-size:.85rem;">
+      <span style="color:var(--cyan);">Sarsa (n=1)</span>：G<sup>(1)</sup><sub>t</sub> = R<sub>t+1</sub> + γq(S<sub>t+1</sub>,A<sub>t+1</sub>)<br>
+      <span style="color:var(--green);">2-step</span>：G<sup>(2)</sup><sub>t</sub> = R<sub>t+1</sub> + γR<sub>t+2</sub> + γ²q(S<sub>t+2</sub>,A<sub>t+2</sub>)<br>
+      ...<br>
+      <span style="color:var(--accent3);">n-step</span>：G<sup>(n)</sup><sub>t</sub> = R<sub>t+1</sub> + ... + γ<sup>n</sup>q(S<sub>t+n</sub>,A<sub>t+n</sub>)<br>
+      ...<br>
+      <span style="color:var(--pink);">MC (n=∞)</span>：G<sup>(∞)</sup><sub>t</sub> = R<sub>t+1</sub> + γR<sub>t+2</sub> + γ²R<sub>t+3</sub> + ...
+    </div>
+    <p style="font-size:.88rem;margin-top:.5rem;">注意：G<sub>t</sub> = G<sup>(1)</sup><sub>t</sub> = G<sup>(n)</sup><sub>t</sub> = G<sup>(∞)</sup><sub>t</sub>（只是分解结构不同）</p>
+  </div>
+
+  <div class="concept">
+    <div class="label">n-step Sarsa 算法</div>
+    <div class="formula" style="font-size:.92rem;">
+      q<sub>t+1</sub>(s<sub>t</sub>,a<sub>t</sub>) = q<sub>t</sub>(s<sub>t</sub>,a<sub>t</sub>) - α<sub>t</sub> · [q<sub>t</sub>(s<sub>t</sub>,a<sub>t</sub>) - (r<sub>t+1</sub> + γr<sub>t+2</sub> + ... + γ<sup>n</sup>q<sub>t</sub>(s<sub>t+n</sub>,a<sub>t+n</sub>))]
+    </div>
+    <p style="font-size:.88rem;">需要等到 t+n 时刻才能更新 (s<sub>t</sub>,a<sub>t</sub>)。</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">⚖️</span> n 的影响：偏差-方差权衡</h4>
+    <div class="table-wrap">
+      <table>
+        <tr><th>n 值</th><th>接近</th><th>偏差</th><th>方差</th></tr>
+        <tr><td style="color:var(--cyan);">n=1 (Sarsa)</td><td>Sarsa</td><td style="color:var(--yellow)">较大</td><td style="color:var(--green)">较低</td></tr>
+        <tr><td style="color:var(--accent3);">中等 n</td><td>折中</td><td style="color:var(--yellow)">中等</td><td style="color:var(--yellow)">中等</td></tr>
+        <tr><td style="color:var(--pink);">n=∞ (MC)</td><td>MC</td><td style="color:var(--green)">无偏</td><td style="color:var(--pink)">较高</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 7.4 -->
+<div class="section" id="s74">
+  <div class="section-head">
+    <span class="section-num">7.4</span>
+    <span class="section-title">TD 学习最优动作价值：Q-learning</span>
+  </div>
+
+  <div class="concept">
+    <div class="label">核心算法</div>
+    <div class="name">Q-learning — 直接学习最优动作价值</div>
+    <div class="formula" style="font-size:1rem;">
+      q<sub>t+1</sub>(s<sub>t</sub>,a<sub>t</sub>) = q<sub>t</sub>(s<sub>t</sub>,a<sub>t</sub>) - α<sub>t</sub> · [q<sub>t</sub>(s<sub>t</sub>,a<sub>t</sub>) - (r<sub>t+1</sub> + γ <span style="color:var(--pink);">max<sub>a</sub></span> q<sub>t</sub>(s<sub>t+1</sub>,a))]
+    </div>
+    <p style="font-size:.88rem;">求解 BOE：q(s,a) = E[R + γ max<sub>a</sub> q(S',a) | s,a]</p>
+  </div>
+
+  <div class="theorem">
+    <div class="th-title">
+      <span>📐</span> Box 7.5：Q-learning 求解的是 BOE
+      <span class="proof-toggle" onclick="toggleProof(this)">展开证明 ▶</span>
+    </div>
+    <p style="font-size:.88rem;">式 (7.19) 是动作价值形式的贝尔曼最优方程。</p>
+    <div class="proof">
+      <div class="step-label">证明（基于 PDF 原文 Box 7.5）</div>
+      <p style="font-size:.83rem;margin-bottom:.3rem;">① 由期望定义，(7.19) 可写为：</p>
+      <div class="formula formula-left" style="border:none;padding:.2rem 0;font-size:.82rem;">
+        q(s,a) = Σ<sub>r</sub> p(r|s,a)·r + γ Σ<sub>s'</sub> p(s'|s,a) max<sub>a∈A(s')</sub> q(s',a)
+      </div>
+      <p style="font-size:.83rem;margin-bottom:.3rem;">② 两边取 max：</p>
+      <div class="formula formula-left" style="border:none;padding:.2rem 0;font-size:.82rem;">
+        max<sub>a</sub> q(s,a) = max<sub>a</sub> [Σ<sub>r</sub> p(r|s,a)·r + γ Σ<sub>s'</sub> p(s'|s,a) max<sub>a'</sub> q(s',a')]
+      </div>
+      <p style="font-size:.83rem;margin-bottom:.3rem;">③ 令 v(s) = max<sub>a</sub> q(s,a)：</p>
+      <div class="formula formula-left" style="border:none;padding:.2rem 0;font-size:.82rem;">
+        v(s) = max<sub>a</sub> [Σ<sub>r</sub> p(r|s,a)·r + γ Σ<sub>s'</sub> p(s'|s,a) v(s')]
+      </div>
+      <p style="font-size:.83rem;">④ 这就是 Ch3 的贝尔曼最优方程（状态价值形式）✓</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔍</span> Q-learning vs Sarsa：唯一区别是 TD 目标</h4>
+    <div class="compare">
+      <div class="left">
+        <h5>Sarsa（On-policy）</h5>
+        <div class="formula" style="font-size:.85rem;">TD 目标 = r + γq(s', <span style="color:var(--cyan);">a'</span>)</div>
+        <p style="font-size:.82rem;color:var(--muted);">a' 由当前策略生成</p>
+        <p style="font-size:.82rem;color:var(--muted);">需要 (s,a,r,s',a')</p>
+      </div>
+      <div class="right">
+        <h5>Q-learning（Off-policy）</h5>
+        <div class="formula" style="font-size:.85rem;">TD 目标 = r + γ <span style="color:var(--pink);">max<sub>a</sub></span> q(s',a)</div>
+        <p style="font-size:.82rem;color:var(--muted);">取最大值，不依赖行为策略</p>
+        <p style="font-size:.82rem;color:var(--muted);">只需要 (s,a,r,s')</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">⚖️</span> On-policy vs Off-policy</h4>
+    <div class="compare">
+      <div class="left">
+        <h5>On-policy（Sarsa, MC）</h5>
+        <p style="font-size:.85rem;">行为策略 = 目标策略</p>
+        <p style="font-size:.82rem;color:var(--muted);">用 π 生成样本 → 评估 π → 改进 π</p>
+      </div>
+      <div class="right">
+        <h5>Off-policy（Q-learning）</h5>
+        <p style="font-size:.85rem;">行为策略 ≠ 目标策略</p>
+        <p style="font-size:.82rem;color:var(--muted);">用 π<sub>b</sub> 生成样本 → 直接学习最优策略</p>
+        <p style="font-size:.82rem;color:var(--green);">优势：可用任意策略的数据（如人类操作）</p>
+      </div>
+    </div>
+    <div class="note">Q-learning off-policy 的根本原因：它求解的是 BOE（与具体策略无关），而非某个策略的贝尔曼方程。</div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔧</span> 样本生成过程对比（基于 PDF p.141-142）</h4>
+    <div class="derivation">
+      <div class="step-label">Sarsa 的样本生成（On-policy）</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.84rem;">
+        s<sub>t</sub> ──<span style="color:var(--cyan);">π<sub>b</sub></span>──→ a<sub>t</sub> ──环境──→ r<sub>t+1</sub>, s<sub>t+1</sub> ──<span style="color:var(--cyan);">π<sub>b</sub></span>──→ a<sub>t+1</sub>
+      </div>
+      <p style="font-size:.84rem;color:var(--muted);">需要 (s<sub>t</sub>, a<sub>t</sub>, r<sub>t+1</sub>, s<sub>t+1</sub>, <span style="color:var(--cyan);">a<sub>t+1</sub></span>)。a<sub>t+1</sub> 由 π<sub>b</sub> 生成 → π<sub>b</sub> = 目标策略 π<sub>T</sub> → <span style="color:var(--cyan);">On-policy</span></p>
+    </div>
+    <div class="derivation">
+      <div class="step-label">Q-learning 的样本生成（Off-policy）</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.84rem;">
+        s<sub>t</sub> ──<span style="color:var(--pink);">π<sub>b</sub></span>──→ a<sub>t</sub> ──环境──→ r<sub>t+1</sub>, s<sub>t+1</sub>
+      </div>
+      <p style="font-size:.84rem;color:var(--muted);">只需要 (s<sub>t</sub>, a<sub>t</sub>, r<sub>t+1</sub>, s<sub>t+1</sub>)。(r<sub>t+1</sub>, s<sub>t+1</sub>) 由环境决定，不涉及 π<sub>b</sub> → <span style="color:var(--green);">可用任意 π<sub>b</sub></span> → Off-policy</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📝</span> Q-learning 的两种实现</h4>
+    <div class="compare">
+      <div class="left">
+        <h5>On-policy 版本（Alg 7.2）</h5>
+        <p style="font-size:.82rem;">行为策略 = ε-greedy 目标策略</p>
+        <p style="font-size:.82rem;">类似 Sarsa，但 TD 目标用 max</p>
+      </div>
+      <div class="right">
+        <h5>Off-policy 版本（Alg 7.3）</h5>
+        <p style="font-size:.82rem;">行为策略 π<sub>b</sub>（任意探索性策略）</p>
+        <p style="font-size:.82rem;">目标策略 π<sub>T</sub> = 纯贪心（不需探索）</p>
+        <p style="font-size:.82rem;">可用预收集数据</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📊</span> Off-policy Q-learning 示例</h4>
+    <ul class="bullets">
+      <li>行为策略：均匀随机（ε=1）→ 强探索</li>
+      <li>单条 10 万步轨迹 → 访问所有 (s,a) 多次</li>
+      <li>Q-learning 学到最优策略 ✓</li>
+      <li><strong>初值影响</strong>：初值接近真值 → ~1 万步收敛；初值远离 → 更多步</li>
+      <li><strong>行为策略影响</strong>：ε 减小 → 探索弱 → 学习显著变慢</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">⚖️</span> Online vs Offline（基于 PDF p.143）</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">On/Off-policy 容易与 Online/Offline 混淆，它们是<strong>不同维度</strong>的概念：</p>
+    <div class="table-wrap">
+      <table>
+        <tr><th></th><th>Online（在线）</th><th>Offline（离线）</th></tr>
+        <tr><td class="row-label">定义</td><td style="text-align:left;font-size:.82rem;">边与环境交互边更新价值/策略</td><td style="text-align:left;font-size:.82rem;">用预收集的数据更新，不与环境交互</td></tr>
+        <tr><td class="row-label">On-policy</td><td style="color:var(--green)">✅ 可以</td><td style="color:var(--pink)">❌ 不能用其他策略的数据</td></tr>
+        <tr><td class="row-label">Off-policy</td><td style="color:var(--green)">✅ 可以</td><td style="color:var(--green)">✅ 可以用预收集数据</td></tr>
+      </table>
+    </div>
+    <div class="keypoint">
+      <div class="kp-title">💡 关键区别</div>
+      <p style="font-size:.88rem;"><strong>On/Off-policy</strong>：行为策略是否等于目标策略<br><strong>Online/Offline</strong>：是否在与环境交互的同时学习<br>On-policy 只能 online；Off-policy 既可以 online 也可以 offline。</p>
+    </div>
+  </div>
+</div>
+
+<!-- 7.5 -->
+<div class="section" id="s75">
+  <div class="section-head">
+    <span class="section-num">7.5</span>
+    <span class="section-title">统一视角 <small>A Unified Viewpoint</small></span>
+  </div>
+
+  <div class="concept">
+    <div class="label">统一框架</div>
+    <div class="name">所有 TD 算法的统一表达</div>
+    <div class="formula" style="font-size:1rem;">
+      q<sub>t+1</sub>(s<sub>t</sub>,a<sub>t</sub>) = q<sub>t</sub>(s<sub>t</sub>,a<sub>t</sub>) - α<sub>t</sub> · [q<sub>t</sub>(s<sub>t</sub>,a<sub>t</sub>) - <span style="color:var(--green);">q̄<sub>t</sub></span>]
+    </div>
+    <p style="font-size:.88rem;">不同算法的区别仅在于 TD 目标 q̄<sub>t</sub>：</p>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <tr><th>算法</th><th>TD 目标 q̄<sub>t</sub>（式 7.20）</th><th>求解的方程</th></tr>
+      <tr><td class="row-label">Sarsa</td><td style="font-family:monospace;font-size:.8rem;color:var(--yellow);">r<sub>t+1</sub> + γq<sub>t</sub>(s<sub>t+1</sub>, a<sub>t+1</sub>)</td><td>BE: q<sub>π</sub>(s,a) = E[R + γq<sub>π</sub>(S',A') | s,a]</td></tr>
+      <tr><td class="row-label">n-step Sarsa</td><td style="font-family:monospace;font-size:.8rem;color:var(--yellow);">r<sub>t+1</sub> + γr<sub>t+2</sub> + ... + γ<sup>n</sup>q<sub>t</sub>(s<sub>t+n</sub>, a<sub>t+n</sub>)</td><td>BE: q<sub>π</sub>(s,a) = E[R + γR' + ... + γ<sup>n</sup>q<sub>π</sub>(S'<sub>n</sub>,A'<sub>n</sub>) | s,a]</td></tr>
+      <tr><td class="row-label">Q-learning</td><td style="font-family:monospace;font-size:.8rem;color:var(--yellow);">r<sub>t+1</sub> + γ max<sub>a</sub> q<sub>t</sub>(s<sub>t+1</sub>, a)</td><td style="color:var(--pink);">BOE: q(s,a) = E[R + γ max<sub>a</sub> q(S',a) | s,a]</td></tr>
+      <tr><td class="row-label">Monte Carlo</td><td style="font-family:monospace;font-size:.8rem;color:var(--yellow);">r<sub>t+1</sub> + γr<sub>t+2</sub> + γ²r<sub>t+3</sub> + ...</td><td>BE: q<sub>π</sub>(s,a) = E[R + γR' + γ²R'' + ... | s,a]</td></tr>
+    </table>
+  </div>
+  <p style="font-size:.82rem;color:var(--muted);margin-bottom:.5rem;">Table 7.2：TD 算法统一视角。BE = 贝尔曼方程，BOE = 贝尔曼最优方程。</p>
+  <div class="note">MC 可视为特例：α<sub>t</sub>=1 时统一公式退化为 q<sub>t+1</sub> = q̄<sub>t</sub>。除 Q-learning 外，所有算法都求解贝尔曼方程。统一方程：q(s,a) = E[q̄<sub>t</sub> | s,a]。</div>
+</div>
+
+<!-- 7.6 -->
+<div class="section" id="s76">
+  <div class="section-head">
+    <span class="section-num">7.6</span>
+    <span class="section-title">小结 <small>Summary</small></span>
+  </div>
+  <div class="card">
+    <h4><span class="icon">📝</span> 本章要点回顾</h4>
+    <ul class="bullets">
+      <li><strong>TD 学习</strong>：无模型、增量式，可看作求解贝尔曼方程的随机逼近</li>
+      <li><strong>TD 目标</strong> & <strong>TD 误差</strong>：核心概念，驱动估计向目标靠近</li>
+      <li><strong>Sarsa</strong>：动作价值版 TD，on-policy，需要 (s,a,r,s',a')</li>
+      <li><strong>n-step Sarsa</strong>：Sarsa 和 MC 的推广，偏差-方差权衡</li>
+      <li><strong>Q-learning</strong>：直接学习最优动作价值，off-policy，求解 BOE</li>
+      <li><strong>On-policy vs Off-policy</strong>：行为策略是否等于目标策略</li>
+      <li><strong>统一框架</strong>：所有 TD 算法区别仅在 TD 目标</li>
+      <li>TD 方差低但有偏，MC 无偏但方差高</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 7.7 -->
+<div class="section" id="s77">
+  <div class="section-head">
+    <span class="section-num">7.7</span>
+    <span class="section-title">问答 <small>Q&amp;A</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">❓</span> "TD" 是什么意思？</h4>
+    <p style="font-size:.9rem;">TD 误差反映两个时间步之间的差异 → temporal-difference（时序差分）。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> "学习" 是什么意思？</h4>
+    <p style="font-size:.9rem;">数学上就是"估计"——从样本估计状态/动作价值，再得到策略。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> Sarsa 如何学习最优策略？</h4>
+    <p style="font-size:.9rem;">价值更新与策略改进交替进行（GPI）。每更新一个 q 值就立即更新策略。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 为什么 Sarsa 用 ε-greedy？</h4>
+    <p style="font-size:.9rem;">策略也用于生成样本 → 需要探索性。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 为什么实践中用常数学习率？</h4>
+    <p style="font-size:.9rem;">策略不断变化（非平稳）→ 衰减学习率可能太小，无法有效评估新策略。常数 α 虽导致最终波动，但足够小时可忽略。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> Q-learning 为什么是 off-policy？</h4>
+    <p style="font-size:.9rem;">根本原因：Q-learning 求解 BOE（与具体策略无关），而非某个策略的贝尔曼方程。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> Off-policy 版本为什么用纯贪心？</h4>
+    <p style="font-size:.9rem;">目标策略不用于生成样本 → 不需要探索。</p>
+  </div>
+</div>
+
+<div class="learning-notes">
+  <h4>📝 我的学习笔记</h4>
+  <textarea placeholder="写下你对本章的理解、困惑、与其他资料的对比..."></textarea>
+</div>
+
+<!-- Bottom nav -->
+<div class="nav-bar" style="margin-top:2rem;">
+  <a href="ch6-notes.html">← Ch6 随机逼近</a>
+  <a href="notes.html">全书目录</a>
+  <a href="ch8-notes.html">Ch8 值函数方法 →</a>
+</div>
+
+<footer style="text-align:center;padding:2rem 0 1rem;color:var(--muted);font-size:.75rem;border-top:1px solid var(--border);margin-top:2rem;">
+  基于 <em>Mathematical Foundations of Reinforcement Learning</em> Ch7 整理 · Shiyu Zhao
+</footer>
+
+<script>
+function toggleProof(btn){
+  const proof=btn.closest('.theorem').querySelector('.proof');
+  proof.classList.toggle('show');
+  btn.textContent=proof.classList.contains('show')?'收起 ▶':'展开证明 ▶';
+}
+</script>
+</body>
+</html>

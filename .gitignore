@@ -1,0 +1,12 @@
+# Python temp
+__pycache__/
+*.pyc
+convert_latex.py
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude
+.claude/

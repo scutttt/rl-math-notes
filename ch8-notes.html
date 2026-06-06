@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch8 值函数方法 - 强化学习的数学原理 笔记</title>
+<style>
+  :root {
+    --bg:#0f1117;--card:#1a1d2e;--border:#2a2d3e;--text:#e0e0e0;--muted:#8888aa;
+    --accent:#c084fc;--accent2:#6c8cff;--green:#34d399;
+    --yellow:#f59e0b;--pink:#f472b6;--orange:#fb923c;--cyan:#22d3ee;
+    --tag-bg:#252840;--formula-bg:#161929;--highlight:#2a2d4a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);line-height:1.8;padding:2rem;max-width:920px;margin:0 auto}
+  header{text-align:center;padding:2rem 0 1.5rem;border-bottom:1px solid var(--border);margin-bottom:2rem}
+  header .ch-label{font-size:.85rem;color:var(--accent);letter-spacing:2px;text-transform:uppercase}
+  header h1{font-size:1.8rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  header .sub{color:var(--muted);font-size:.9rem;margin-top:.3rem}
+  .nav-bar{display:flex;justify-content:space-between;margin-bottom:2rem;gap:.5rem;flex-wrap:wrap}
+  .nav-bar a{color:var(--muted);text-decoration:none;font-size:.78rem;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.35rem .7rem;transition:all .2s}
+  .nav-bar a:hover{border-color:var(--accent);color:var(--text)}
+  .section{margin-bottom:2.5rem}
+  .section-head{display:flex;align-items:center;gap:.8rem;margin-bottom:1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+  .section-num{font-size:1.4rem;font-weight:800;color:var(--accent);min-width:2.5rem}
+  .section-title{font-size:1.15rem;font-weight:600}
+  .section-title small{font-weight:400;color:var(--muted);font-size:.85rem;margin-left:.5rem}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.2rem 1.4rem;margin-bottom:1rem}
+  .card h4{font-size:.95rem;color:var(--green);margin-bottom:.6rem;display:flex;align-items:center;gap:.5rem}
+  .concept{background:var(--formula-bg);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;padding:1rem 1.2rem;margin:.8rem 0}
+  .concept .label{font-size:.75rem;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:.3rem}
+  .concept .name{font-size:1.05rem;font-weight:600;color:var(--cyan);margin-bottom:.3rem}
+  .formula{background:var(--formula-bg);border:1px solid var(--border);border-radius:10px;padding:1rem 1.4rem;margin:.8rem 0;font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:.88rem;color:var(--yellow);text-align:center;overflow-x:auto}
+  .formula-left{text-align:left}
+  .keypoint{background:linear-gradient(135deg,#1a2040,#1f1a35);border:1px solid var(--accent);border-radius:10px;padding:1rem 1.2rem;margin:.8rem 0}
+  .keypoint .kp-title{font-size:.8rem;color:var(--accent);font-weight:600;margin-bottom:.4rem}
+  .note{background:#1a2535;border-left:3px solid var(--cyan);border-radius:0 8px 8px 0;padding:.8rem 1rem;margin:.8rem 0;font-size:.88rem}
+  .note::before{content:"💡 "}
+  .warn{background:#2a2015;border-left:3px solid var(--yellow);border-radius:0 8px 8px 0;padding:.8rem 1rem;margin:.8rem 0;font-size:.88rem}
+  .warn::before{content:"⚠️ "}
+  ul.bullets{padding-left:1.4rem;margin:.5rem 0}
+  ul.bullets li{margin-bottom:.3rem;font-size:.9rem}
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:.8rem 0}
+  .compare>div{padding:.8rem;border-radius:10px}
+  .compare .left{background:#1a2535;border:1px solid #2a4060}
+  .compare .right{background:#251a30;border:1px solid #4a2a60}
+  .compare h5{font-size:.85rem;margin-bottom:.4rem}
+  .compare .left h5{color:var(--cyan)}
+  .compare .right h5{color:var(--pink)}
+  .derivation{background:var(--formula-bg);border:1px solid var(--border);border-radius:10px;padding:1rem 1.2rem;margin:.8rem 0;font-size:.85rem}
+  .derivation .step-label{color:var(--accent);font-size:.75rem;font-weight:600;margin-bottom:.3rem}
+  .toc{position:fixed;right:1.5rem;top:50%;transform:translateY(-50%);font-size:.7rem;z-index:100}
+  .toc a{display:block;color:var(--muted);text-decoration:none;padding:.15rem 0;transition:color .2s;white-space:nowrap}
+  .toc a:hover{color:var(--accent)}
+  .highlight-text{color:var(--yellow);font-weight:600}
+  .theorem{background:#141e2e;border:1px solid var(--accent);border-radius:12px;padding:1.2rem 1.4rem;margin:1rem 0}
+  .theorem .th-title{font-size:.85rem;color:var(--accent);font-weight:700;margin-bottom:.5rem;display:flex;align-items:center;gap:.5rem}
+  .proof-toggle{font-size:.75rem;color:var(--muted);cursor:pointer;border:1px solid var(--border);border-radius:6px;padding:.2rem .6rem;margin-left:auto;transition:all .2s}
+  .proof-toggle:hover{border-color:var(--accent);color:var(--text)}
+  .proof{display:none;margin-top:.8rem;padding-top:.8rem;border-top:1px dashed var(--border);font-size:.84rem;color:var(--muted)}
+  .proof.show{display:block}
+  .flow{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:.8rem 0;justify-content:center}
+  .flow-item{background:var(--tag-bg);border:1px solid var(--border);border-radius:8px;padding:.4rem .7rem;font-size:.8rem;text-align:center}
+  .flow-arrow{color:var(--muted);font-size:.9rem}
+  .table-wrap{overflow-x:auto;margin:.8rem 0}
+  table{width:100%;border-collapse:collapse;font-size:.82rem}
+  th{background:var(--tag-bg);color:var(--accent);padding:.5rem .6rem;text-align:center;border:1px solid var(--border);font-weight:600;white-space:nowrap}
+  td{padding:.4rem .6rem;text-align:center;border:1px solid var(--border)}
+  tr:hover td{background:var(--highlight)}
+  .row-label{color:var(--accent2);font-weight:600;text-align:left!important}
+  .algo{background:#111828;border:1px solid var(--accent);border-radius:12px;padding:1.2rem 1.4rem;margin:1rem 0}
+  .algo .algo-title{font-size:.85rem;color:var(--accent);font-weight:700;margin-bottom:.8rem}
+  .algo pre{font-size:.8rem;color:var(--muted);line-height:1.6;white-space:pre-wrap;overflow-x:auto}
+  .algo code{color:var(--cyan)}
+  @media(max-width:1100px){.toc{display:none}}
+  @media(max-width:600px){body{padding:1rem}.compare{grid-template-columns:1fr}}
+
+  .learning-notes{background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px dashed var(--accent3,#a78bfa);border-radius:12px;padding:1.2rem 1.4rem;margin:1.5rem 0}
+  .learning-notes h4{color:var(--accent3,#a78bfa);font-size:.9rem;margin-bottom:.8rem}
+  .learning-notes textarea{width:100%;min-height:120px;background:var(--formula-bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:.8rem;font-size:.88rem;font-family:inherit;resize:vertical;line-height:1.6}
+  .learning-notes textarea:focus{outline:none;border-color:var(--accent3,#a78bfa)}
+</style>
+<script>
+MathJax = {
+  tex: {
+    inlineMath: [['\(', '\)']],
+    displayMath: [['\[', '\]']],
+    processEscapes: true
+  },
+  options: {
+    skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+  }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+
+<nav class="toc">
+  <a href="#s80">概述</a>
+  <a href="#s81">8.1 表→函数</a>
+  <a href="#s82">8.2 TD+函数逼近</a>
+  <a href="#s83">8.3 动作价值</a>
+  <a href="#s84">8.4 DQN</a>
+  <a href="#s85">8.5 小结</a>
+  <a href="#s86">8.6 Q&amp;A</a>
+</nav>
+
+<header>
+  <div class="ch-label">Chapter 8</div>
+  <h1>值函数方法</h1>
+  <div class="sub">Value Function Methods · 强化学习的数学原理</div>
+</header>
+
+<div class="nav-bar">
+  <a href="ch7-notes.html">← Ch7 TD 方法</a>
+  <a href="#s81">8.1</a><a href="#s82">8.2</a><a href="#s83">8.3</a><a href="#s84">8.4</a><a href="#s85">8.5</a><a href="#s86">8.6</a>
+  <a href="notes.html">目录</a>
+</div>
+
+<div class="card" style="border-color:var(--accent2,#6c8cff);">
+  <h4 style="color:var(--accent2,#6c8cff);"><span class="icon">🔗</span> 与上一章的衔接</h4>
+  <p style="font-size:.9rem;">Ch7 的 TD 算法用表格存储价值 → 状态空间大时存储爆炸。本章引入<strong>函数逼近</strong>：用参数化函数 v̂(s,w) 替代表格，存储从 n 个值压缩到 m 个参数（m≪n）。这是神经网络进入 RL 的入口，最终引出 DQN。</p>
+</div>
+
+<!-- Overview -->
+<div class="card" id="s80">
+  <h4><span class="icon">📌</span> 本章概览</h4>
+  <p style="font-size:.9rem;">从<strong>表格表示</strong>转向<strong>函数逼近</strong>表示价值。引入神经网络作为函数逼近器 → 深度 Q-learning (DQN)。</p>
+  <div class="flow">
+    <div class="flow-item" style="border-color:var(--cyan);">8.1 表→函数</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-item" style="border-color:var(--green);">8.2 TD+线性逼近</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-item" style="border-color:var(--accent);">8.3 Sarsa/Q-learning+逼近</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-item" style="border-color:var(--pink);">8.4 DQN</div>
+  </div>
+</div>
+
+<!-- 8.1 -->
+<div class="section" id="s81">
+  <div class="section-head">
+    <span class="section-num">8.1</span>
+    <span class="section-title">价值表示：从表到函数</span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📊</span> 表格法 vs 函数逼近</h4>
+    <div class="compare">
+      <div class="left">
+        <h5>表格法</h5>
+        <p style="font-size:.85rem;">存储 n 个值的数组</p>
+        <p style="font-size:.82rem;color:var(--green);">✅ 直接读写</p>
+        <p style="font-size:.82rem;color:var(--pink);">❌ 存储量大，无泛化</p>
+      </div>
+      <div class="right">
+        <h5>函数逼近</h5>
+        <p style="font-size:.85rem;">v̂(s,w) = φᵀ(s)w</p>
+        <p style="font-size:.82rem;color:var(--green);">✅ 存储效率高，有泛化</p>
+        <p style="font-size:.82rem;color:var(--pink);">❌ 近似精度有限</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔑</span> 两种方法的核心差异</h4>
+    <div class="table-wrap">
+      <table>
+        <tr><th></th><th>表格法</th><th>函数逼近</th></tr>
+        <tr><td class="row-label">获取价值</td><td>直接查表</td><td>计算 v̂(s,w)</td></tr>
+        <tr><td class="row-label">更新价值</td><td>改写表项</td><td>更新参数 w</td></tr>
+        <tr><td class="row-label">存储</td><td>n 个值</td><td>m 个参数 (m≪n)</td></tr>
+        <tr><td class="row-label">泛化</td><td style="color:var(--pink)">无</td><td style="color:var(--green)">有（更新 w 影响多个状态）</td></tr>
+      </table>
+    </div>
+    <div class="keypoint">
+      <div class="kp-title">💡 泛化能力</div>
+      <p style="font-size:.9rem;">表格法：只更新被访问的状态。函数逼近：更新 w 会同时影响<strong>相邻状态</strong>的价值 → 一个状态的经验可泛化到其他状态。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📐</span> 线性函数逼近</h4>
+    <div class="formula" style="font-size:1rem;">
+      v̂(s, w) = φᵀ(s)w
+    </div>
+    <p style="font-size:.88rem;">φ(s) ∈ ℝᵐ 是特征向量，w ∈ ℝᵐ 是参数向量，m ≪ n = |S|</p>
+    <div class="derivation">
+      <div class="step-label">示例：多项式特征</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.84rem;">
+        φ(s) = [1, x, y]ᵀ ∈ ℝ³ &nbsp; → 平面逼近<br>
+        φ(s) = [1, x, y, x², y², xy]ᵀ ∈ ℝ⁶ &nbsp; → 二次曲面<br>
+        φ(s) = [1, x, y, ..., xy²]ᵀ ∈ ℝ¹⁰ &nbsp; → 三次曲面
+      </div>
+    </div>
+    <div class="note">表格法是线性逼近的特例：φ(s) = eₛ（one-hot 向量）时，v̂(s,w) = w(s)</div>
+  </div>
+</div>
+
+<!-- 8.2 -->
+<div class="section" id="s82">
+  <div class="section-head">
+    <span class="section-num">8.2</span>
+    <span class="section-title">基于函数逼近的 TD 学习状态价值</span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🎯</span> 8.2.1 目标函数</h4>
+    <div class="formula" style="font-size:.95rem;">
+      J(w) = E[(v<sub>π</sub>(S) - v̂(S, w))²] = Σ<sub>s</sub> d<sub>π</sub>(s)(v<sub>π</sub>(s) - v̂(s,w))²
+    </div>
+    <p style="font-size:.88rem;">d<sub>π</sub>(s) 是<strong>平稳分布</strong>——Agent 长期遵循策略 π 后访问状态 s 的概率。</p>
+    <div class="note">不需要知道 d<sub>π</sub>(s) 的具体值就能最小化此目标函数。</div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📐</span> 8.2.2 TD + 函数逼近算法</h4>
+    <div class="derivation">
+      <div class="step-label">从 SGD 到 TD</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.84rem;">
+        SGD（不可实现）：w<sub>t+1</sub> = w<sub>t</sub> + α[v<sub>π</sub>(s<sub>t</sub>) - v̂(s<sub>t</sub>,w<sub>t</sub>)]∇v̂(s<sub>t</sub>,w<sub>t</sub>)<br><br>
+        MC 版：用 g<sub>t</sub>（回报）替代 v<sub>π</sub>(s<sub>t</sub>)<br><br>
+        <span style="color:var(--green);font-weight:600;">TD 版</span>：用 r<sub>t+1</sub> + γv̂(s<sub>t+1</sub>,w<sub>t</sub>) 替代 v<sub>π</sub>(s<sub>t</sub>)
+      </div>
+    </div>
+
+    <div class="concept">
+      <div class="label">核心算法</div>
+      <div class="name">TD + 函数逼近（通用形式）</div>
+      <div class="formula" style="font-size:.95rem;">
+        w<sub>t+1</sub> = w<sub>t</sub> + α<sub>t</sub> [r<sub>t+1</sub> + γv̂(s<sub>t+1</sub>,w<sub>t</sub>) - v̂(s<sub>t</sub>,w<sub>t</sub>)] ∇<sub>w</sub>v̂(s<sub>t</sub>,w<sub>t</sub>)
+      </div>
+    </div>
+
+    <div class="concept">
+      <div class="label">线性情况</div>
+      <div class="name">TD-Linear</div>
+      <div class="formula" style="font-size:.95rem;">
+        w<sub>t+1</sub> = w<sub>t</sub> + α<sub>t</sub> [r<sub>t+1</sub> + γφᵀ(s<sub>t+1</sub>)w<sub>t</sub> - φᵀ(s<sub>t</sub>)w<sub>t</sub>] φ(s<sub>t</sub>)
+      </div>
+      <p style="font-size:.88rem;">∇<sub>w</sub>v̂ = φ(s<sub>t</sub>)（线性情况梯度就是特征向量）</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🎨</span> 8.2.3 特征向量选择</h4>
+    <div class="table-wrap">
+      <table>
+        <tr><th>特征类型</th><th>维度</th><th>表达式</th><th>逼近能力</th></tr>
+        <tr><td class="row-label">线性（平面）</td><td>3</td><td>[1, x, y]ᵀ</td><td style="color:var(--pink)">弱</td></tr>
+        <tr><td class="row-label">二次多项式</td><td>6</td><td>[1,x,y,x²,y²,xy]ᵀ</td><td style="color:var(--yellow)">中</td></tr>
+        <tr><td class="row-label">三次多项式</td><td>10</td><td>[1,x,y,...,xy²]ᵀ</td><td style="color:var(--green)">较强</td></tr>
+        <tr><td class="row-label">傅里叶基 (q)</td><td>(q+1)²</td><td>cos(π(c₁x+c₂y))</td><td style="color:var(--green)">较强</td></tr>
+      </table>
+    </div>
+    <div class="note">特征维度越高 → 逼近越准，但存储和计算量也越大。实践中常用神经网络自动学习特征。</div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔗</span> Box 8.2：表格 TD 是 TD-Linear 的特例</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">选特殊特征向量 φ(s) = e<sub>s</sub>（one-hot，只有 s 对应位置为 1）：</p>
+    <div class="derivation">
+      <div class="step-label">推导过程（基于 PDF 原文 Box 8.2）</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.84rem;">
+        v̂(s, w) = e<sub>s</sub><sup>T</sup> w = w(s) &nbsp;（w 中对应 s 的分量）<br><br>
+        代入 TD-Linear 公式：<br>
+        w<sub>t+1</sub> = w<sub>t</sub> + α<sub>t</sub> [r<sub>t+1</sub> + γw<sub>t</sub>(s<sub>t+1</sub>) - w<sub>t</sub>(s<sub>t</sub>)] · e<sub>s<sub>t</sub></sub><br><br>
+        两边乘 e<sub>s<sub>t</sub></sub><sup>T</sup>（只取 s<sub>t</sub> 对应分量）：<br>
+        <span style="color:var(--green);font-weight:600;">w<sub>t+1</sub>(s<sub>t</sub>) = w<sub>t</sub>(s<sub>t</sub>) + α<sub>t</sub> [r<sub>t+1</sub> + γw<sub>t</sub>(s<sub>t+1</sub>) - w<sub>t</sub>(s<sub>t</sub>)]</span>
+      </div>
+      <p style="font-size:.85rem;margin-top:.5rem;">这就是 Ch7 的<strong>表格 TD 算法</strong> (7.1)！其他分量不变（e<sub>s</sub> 只影响 s 对应位置）。</p>
+    </div>
+    <div class="keypoint">
+      <div class="kp-title">💡 统一视角</div>
+      <p style="font-size:.9rem;">表格法 = 线性逼近的特例（one-hot 特征）。函数逼近是表格法的自然推广。</p>
+    </div>
+  </div>
+
+  <div class="theorem">
+    <div class="th-title">
+      <span>📐</span> 8.2.5 理论分析（可选）
+      <span class="proof-toggle" onclick="toggleProof(this)">展开 ▶</span>
+    </div>
+    <p style="font-size:.88rem;">TD-Linear 收敛到 w* = A⁻¹b，其中 A = ΦᵀD(I-γP<sub>π</sub>)Φ, b = ΦᵀDr<sub>π</sub></p>
+    <ul class="bullets">
+      <li>A 正定可逆 → w* 唯一存在</li>
+      <li>w* 最小化<strong>投影贝尔曼误差</strong>（而非直接最小化 J(w)）</li>
+      <li>误差界：‖v̂(w*) - v<sub>π</sub>‖<sub>D</sub> ≤ 1/(1-γ) · min<sub>w</sub> √J(w)</li>
+    </ul>
+    <div class="proof">
+      <p style="font-size:.83rem;margin-bottom:.3rem;">确定性算法 w<sub>t+1</sub> = w<sub>t</sub> + α(b - Aw<sub>t</sub>) 收敛：令 δ<sub>t</sub> = w<sub>t</sub> - w*，则 δ<sub>t+1</sub> = (I-αA)δ<sub>t</sub>。因 A 正定，‖I-αA‖<1（α 足够小），故 δ<sub>t</sub> → 0。</p>
+      <p style="font-size:.83rem;">也可视为 RM 算法（g(w)=b-Aw=0）的确定性特例。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📊</span> LSTD（最小二乘 TD）</h4>
+    <p style="font-size:.88rem;">直接估计 A 和 b → w* = Â⁻¹b̂，无需步长</p>
+    <div class="formula formula-left" style="font-size:.84rem;">
+      Â<sub>t</sub> = Σ<sub>k=0</sub><sup>t-1</sup> φ(s<sub>k</sub>)[φ(s<sub>k</sub>) - γφ(s<sub>k+1</sub>)]ᵀ<br>
+      b̂<sub>t</sub> = Σ<sub>k=0</sub><sup>t-1</sup> r<sub>k+1</sub>φ(s<sub>k</sub>)
+    </div>
+    <div class="compare" style="margin-top:.5rem;">
+      <div class="left">
+        <h5>优势</h5>
+        <p style="font-size:.82rem;">样本效率高，收敛快</p>
+      </div>
+      <div class="right">
+        <h5>劣势</h5>
+        <p style="font-size:.82rem;">O(m³) 求逆，只限线性</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 8.3 -->
+<div class="section" id="s83">
+  <div class="section-head">
+    <span class="section-num">8.3</span>
+    <span class="section-title">基于函数逼近的 TD 学习动作价值</span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔄</span> 8.3.1 Sarsa + 函数逼近</h4>
+    <div class="formula" style="font-size:.92rem;">
+      w<sub>t+1</sub> = w<sub>t</sub> + α<sub>t</sub> [r<sub>t+1</sub> + γq̂(s<sub>t+1</sub>,a<sub>t+1</sub>,w<sub>t</sub>) - q̂(s<sub>t</sub>,a<sub>t</sub>,w<sub>t</sub>)] ∇<sub>w</sub>q̂(s<sub>t</sub>,a<sub>t</sub>,w<sub>t</sub>)
+    </div>
+    <p style="font-size:.88rem;">线性情况：q̂(s,a,w) = φᵀ(s,a)w，∇q̂ = φ(s,a)</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">⚡</span> 8.3.2 Q-learning + 函数逼近</h4>
+    <div class="formula" style="font-size:.92rem;">
+      w<sub>t+1</sub> = w<sub>t</sub> + α<sub>t</sub> [r<sub>t+1</sub> + γ <span style="color:var(--pink)">max<sub>a</sub></span> q̂(s<sub>t+1</sub>,a,w<sub>t</sub>) - q̂(s<sub>t</sub>,a<sub>t</sub>,w<sub>t</sub>)] ∇<sub>w</sub>q̂(s<sub>t</sub>,a<sub>t</sub>,w<sub>t</sub>)
+    </div>
+    <div class="note">注意：虽然价值用函数表示，但策略 π(a|s) 仍用表格表示。Ch9 将策略也函数化。</div>
+  </div>
+</div>
+
+<!-- 8.4 -->
+<div class="section" id="s84">
+  <div class="section-head">
+    <span class="section-num">8.4</span>
+    <span class="section-title">深度 Q-learning (DQN)</span>
+  </div>
+
+  <div class="concept">
+    <div class="label">核心思想</div>
+    <div class="name">用深度神经网络逼近最优动作价值</div>
+    <div class="formula" style="font-size:.92rem;">
+      min<sub>w</sub> J = E[(R + γ max<sub>a</sub> q̂(S',a,w<sub>T</sub>) - q̂(S,A,w))²]
+    </div>
+    <p style="font-size:.88rem;">最小化<strong>贝尔曼最优方程的 TD 误差</strong>。</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔧</span> DQN 的两大技术</h4>
+
+    <div class="compare">
+      <div class="left">
+        <h5>技术 1：双网络</h5>
+        <p style="font-size:.85rem;margin-bottom:.3rem;"><strong>主网络</strong> q̂(s,a,w)：每步更新</p>
+        <p style="font-size:.85rem;"><strong>目标网络</strong> q̂(s,a,w<sub>T</sub>)：定期同步</p>
+        <p style="font-size:.82rem;color:var(--muted);margin-top:.3rem;">目的：简化梯度计算（固定 w<sub>T</sub> 使梯度易算）</p>
+      </div>
+      <div class="right">
+        <h5>技术 2：经验回放</h5>
+        <p style="font-size:.85rem;margin-bottom:.3rem;">存储经验到回放缓冲区 B</p>
+        <p style="font-size:.85rem;">从 B 中<strong>均匀随机采样</strong>小批量</p>
+        <p style="font-size:.82rem;color:var(--muted);margin-top:.3rem;">目的：打破样本相关性，满足均匀分布假设</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="algo">
+    <div class="algo-title">Algorithm 8.3：Deep Q-learning（Off-policy 版）</div>
+    <pre>初始化：主网络 w，目标网络 w<sub>T</sub> = w
+存储行为策略 π<sub>b</sub> 的经验到回放缓冲区 B = {(s,a,r,s')}
+
+<span code>for</span> 每次迭代:
+    从 B 中均匀采样小批量
+    <span code>for</span> 每个样本 (s,a,r,s'):
+        计算目标值：y<sub>T</sub> = r + γ max<sub>a</sub> q̂(s', a, w<sub>T</sub>)
+    更新主网络，最小化 (y<sub>T</sub> - q̂(s,a,w))²
+    每 C 次迭代：w<sub>T</sub> ← w</pre>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📊</span> DQN 效率示例</h4>
+    <div class="table-wrap">
+      <table>
+        <tr><th></th><th>表格 Q-learning</th><th>DQN</th></tr>
+        <tr><td class="row-label">所需样本</td><td>100,000 步</td><td style="color:var(--green)">1,000 步</td></tr>
+        <tr><td class="row-label">泛化能力</td><td style="color:var(--pink)">无</td><td style="color:var(--green)">强</td></tr>
+        <tr><td class="row-label">样本复用</td><td style="color:var(--pink)">无</td><td style="color:var(--green)">经验回放</td></tr>
+      </table>
+    </div>
+    <div class="warn">样本不足时：网络可完美拟合训练数据（loss→0），但价值估计不准确（RMSE 不→0）。</div>
+  </div>
+</div>
+
+<!-- 8.5 -->
+<div class="section" id="s85">
+  <div class="section-head">
+    <span class="section-num">8.5</span>
+    <span class="section-title">小结 <small>Summary</small></span>
+  </div>
+  <div class="card">
+    <h4><span class="icon">📝</span> 本章要点回顾</h4>
+    <ul class="bullets">
+      <li><strong>函数逼近</strong>：用低维参数 w 表示高维价值 → 存储高效 + 泛化能力强</li>
+      <li><strong>线性逼近</strong> v̂=φᵀw：理论完善，表格法是其特例</li>
+      <li><strong>TD-Linear</strong>：最小化投影贝尔曼误差，收敛到 w*=A⁻¹b</li>
+      <li><strong>平稳分布</strong> d<sub>π</sub>：定义目标函数的权重，探索性策略保证其唯一</li>
+      <li><strong>Sarsa/Q-learning + 函数逼近</strong>：将 Ch7 算法自然扩展</li>
+      <li><strong>DQN</strong>：双网络 + 经验回放，深度 RL 的里程碑</li>
+      <li>DQN 效率极高：1000 步 ≈ 表格法 100,000 步</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 8.6 -->
+<div class="section" id="s86">
+  <div class="section-head">
+    <span class="section-num">8.6</span>
+    <span class="section-title">问答 <small>Q&amp;A</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">❓</span> 表格法 vs 函数逼近的核心差异？</h4>
+    <p style="font-size:.9rem;">获取和更新价值的方式不同。函数逼近通过更新参数 w 间接更新价值，带来泛化能力。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 函数逼近的优势？</h4>
+    <p style="font-size:.9rem;">存储高效（m ≪ n）、泛化能力强（更新一个状态影响相邻状态）。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 两种方法能统一吗？</h4>
+    <p style="font-size:.9rem;">能。表格法是线性逼近的特例（φ(s)=eₛ）。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 平稳分布是什么？为什么重要？</h4>
+    <p style="font-size:.9rem;">Agent 长期遵循策略后访问各状态的概率分布。用于定义目标函数的权重。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 线性逼近的优劣？</h4>
+    <p style="font-size:.9rem;">理论完善，可彻底分析。但逼近能力有限，特征选择困难。神经网络更易用但难分析。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> DQN 为什么需要经验回放？</h4>
+    <p style="font-size:.9rem;">目标函数要求 (S,A) 均匀分布。经验回放打破序列相关性，实现均匀采样。还能重复使用样本。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> DQN 为什么需要两个网络？</h4>
+    <p style="font-size:.9rem;">简化梯度计算。固定目标网络的 w<sub>T</sub>，使主网络的梯度易算。定期同步保证近似有效。</p>
+  </div>
+</div>
+
+<div class="learning-notes">
+  <h4>📝 我的学习笔记</h4>
+  <textarea placeholder="写下你对本章的理解、困惑、与其他资料的对比..."></textarea>
+</div>
+
+<!-- Bottom nav -->
+<div class="nav-bar" style="margin-top:2rem;">
+  <a href="ch7-notes.html">← Ch7 TD 方法</a>
+  <a href="notes.html">全书目录</a>
+  <a href="ch9-notes.html">Ch9 策略梯度 →</a>
+</div>
+
+<footer style="text-align:center;padding:2rem 0 1rem;color:var(--muted);font-size:.75rem;border-top:1px solid var(--border);margin-top:2rem;">
+  基于 <em>Mathematical Foundations of Reinforcement Learning</em> Ch8 整理 · Shiyu Zhao
+</footer>
+
+<script>
+function toggleProof(btn){
+  const proof=btn.closest('.theorem').querySelector('.proof');
+  proof.classList.toggle('show');
+  btn.textContent=proof.classList.contains('show')?'收起 ▶':'展开 ▶';
+}
+</script>
+</body>
+</html>

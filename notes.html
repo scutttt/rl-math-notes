@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>强化学习的数学原理 - 学习笔记</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d2e;
+    --border: #2a2d3e;
+    --text: #e0e0e0;
+    --text-muted: #8888aa;
+    --accent: #6c8cff;
+    --accent2: #a78bfa;
+    --accent3: #34d399;
+    --accent4: #f59e0b;
+    --accent5: #f472b6;
+    --tag-bg: #252840;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    padding: 2rem;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  header {
+    text-align: center;
+    padding: 2.5rem 0 2rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2rem;
+  }
+  header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 0.3rem;
+  }
+  header .subtitle {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+  }
+  header .author {
+    margin-top: 0.6rem;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  .stats {
+    display: flex;
+    gap: 1.5rem;
+    justify-content: center;
+    margin-top: 1.2rem;
+    flex-wrap: wrap;
+  }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.6rem 1.2rem;
+    text-align: center;
+    min-width: 100px;
+  }
+  .stat .num { font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+  .stat .label { font-size: 0.75rem; color: var(--text-muted); }
+
+  /* Chapter card */
+  .chapter {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .chapter:hover { border-color: var(--accent); }
+  .chapter-header {
+    display: flex;
+    align-items: center;
+    padding: 1rem 1.4rem;
+    cursor: pointer;
+    user-select: none;
+  }
+  .chapter-num {
+    font-size: 1.4rem;
+    font-weight: 800;
+    margin-right: 1rem;
+    min-width: 2.2rem;
+    text-align: center;
+  }
+  .chapter-title { font-size: 1.1rem; font-weight: 600; flex: 1; }
+  .chapter-page {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    background: var(--tag-bg);
+    padding: 0.2rem 0.6rem;
+    border-radius: 6px;
+    margin-left: 0.8rem;
+  }
+  .toggle-icon {
+    margin-left: 0.8rem;
+    font-size: 1.1rem;
+    color: var(--text-muted);
+    transition: transform 0.3s;
+  }
+  .chapter.open .toggle-icon { transform: rotate(90deg); }
+
+  .sections {
+    display: none;
+    padding: 0 1.4rem 1.2rem 4.6rem;
+  }
+  .chapter.open .sections { display: block; }
+  .section-item {
+    display: flex;
+    align-items: baseline;
+    padding: 0.35rem 0;
+    border-bottom: 1px dashed rgba(255,255,255,0.04);
+  }
+  .section-item:last-child { border-bottom: none; }
+  .section-num {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    min-width: 2.8rem;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+  }
+  .section-title {
+    font-size: 0.9rem;
+    flex: 1;
+  }
+  .section-page {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    margin-left: 0.6rem;
+  }
+  .section-title .note {
+    display: inline-block;
+    font-size: 0.7rem;
+    padding: 0.05rem 0.45rem;
+    border-radius: 4px;
+    margin-left: 0.5rem;
+    vertical-align: middle;
+  }
+
+  /* Color scheme per chapter */
+  .ch1  .chapter-num { color: #6c8cff; }
+  .ch2  .chapter-num { color: #a78bfa; }
+  .ch3  .chapter-num { color: #34d399; }
+  .ch4  .chapter-num { color: #f59e0b; }
+  .ch5  .chapter-num { color: #f472b6; }
+  .ch6  .chapter-num { color: #38bdf8; }
+  .ch7  .chapter-num { color: #fb923c; }
+  .ch8  .chapter-num { color: #c084fc; }
+  .ch9  .chapter-num { color: #4ade80; }
+  .ch10 .chapter-num { color: #f87171; }
+  .app  .chapter-num { color: #94a3b8; }
+
+  /* Appendix */
+  .appendix-group {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 0.8rem;
+    padding: 0 1.4rem 1.2rem 4.6rem;
+  }
+  .appendix-card {
+    background: var(--tag-bg);
+    border-radius: 8px;
+    padding: 0.7rem 1rem;
+    font-size: 0.85rem;
+  }
+  .appendix-card .a-label {
+    font-weight: 700;
+    color: var(--accent2);
+    margin-right: 0.3rem;
+  }
+
+  /* Keywords */
+  .keywords {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.6rem;
+  }
+  .kw {
+    font-size: 0.7rem;
+    background: var(--tag-bg);
+    color: var(--text-muted);
+    padding: 0.15rem 0.5rem;
+    border-radius: 4px;
+  }
+
+  /* Toggle all */
+  .toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 1rem;
+    gap: 0.6rem;
+  }
+  .toolbar button {
+    background: var(--card);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.4rem 1rem;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .toolbar button:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  /* Roadmap */
+  .roadmap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.4rem;
+    margin-bottom: 2rem;
+  }
+  .roadmap h3 {
+    font-size: 1rem;
+    margin-bottom: 1rem;
+    color: var(--accent);
+  }
+  .roadmap-steps {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .roadmap-step {
+    background: var(--tag-bg);
+    border-radius: 8px;
+    padding: 0.4rem 0.9rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+  .roadmap-arrow { color: var(--text-muted); font-size: 0.8rem; }
+
+  footer {
+    text-align: center;
+    padding: 2rem 0 1rem;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    border-top: 1px solid var(--border);
+    margin-top: 2rem;
+  }
+</style>
+<script>
+MathJax = {
+  tex: {
+    inlineMath: [['\(', '\)']],
+    displayMath: [['\[', '\]']],
+    processEscapes: true
+  },
+  options: {
+    skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+  }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+
+<header>
+  <h1>强化学习的数学原理</h1>
+  <div class="subtitle">Mathematical Foundations of Reinforcement Learning</div>
+  <div class="author">Shiyu Zhao 著</div>
+  <div class="stats">
+    <div class="stat"><div class="num">10</div><div class="label">章节</div></div>
+    <div class="stat"><div class="num">4</div><div class="label">附录</div></div>
+    <div class="stat"><div class="num">273+</div><div class="label">页数</div></div>
+  </div>
+</header>
+
+<!-- Roadmap -->
+<div class="roadmap">
+  <h3>学习路线图</h3>
+  <div class="roadmap-steps">
+    <div class="roadmap-step">Ch1 基础概念</div>
+    <span class="roadmap-arrow">→</span>
+    <div class="roadmap-step">Ch2 状态价值 &amp; Bellman</div>
+    <span class="roadmap-arrow">→</span>
+    <div class="roadmap-step">Ch3 最优价值 &amp; BOE</div>
+    <span class="roadmap-arrow">→</span>
+    <div class="roadmap-step">Ch4 VI / PI</div>
+    <span class="roadmap-arrow">→</span>
+    <div class="roadmap-step">Ch5 蒙特卡洛</div>
+    <span class="roadmap-arrow">→</span>
+    <div class="roadmap-step">Ch6 随机逼近</div>
+    <span class="roadmap-arrow">→</span>
+    <div class="roadmap-step">Ch7 TD 方法</div>
+    <span class="roadmap-arrow">→</span>
+    <div class="roadmap-step">Ch8 值函数方法</div>
+    <span class="roadmap-arrow">→</span>
+    <div class="roadmap-step">Ch9 策略梯度</div>
+    <span class="roadmap-arrow">→</span>
+    <div class="roadmap-step">Ch10 Actor-Critic</div>
+  </div>
+</div>
+
+<div class="toolbar">
+  <button onclick="toggleAll(true)">全部展开</button>
+  <button onclick="toggleAll(false)">全部收起</button>
+</div>
+
+
+<!-- Quick Reference -->
+<div class="card" style="margin-bottom:1.5rem;">
+  <h4 style="color:#34d399;margin-bottom:0.8rem;font-size:1rem;">📋 核心公式速查</h4>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:0.82rem;">
+      <tr style="background:#252840;">
+        <th style="padding:0.5rem;border:1px solid #2a2d3e;color:#6c8cff;">概念</th>
+        <th style="padding:0.5rem;border:1px solid #2a2d3e;color:#6c8cff;">公式</th>
+        <th style="padding:0.5rem;border:1px solid #2a2d3e;color:#6c8cff;">章节</th>
+      </tr>
+      <tr><td style="padding:0.4rem;border:1px solid #2a2d3e;">状态价值</td><td style="padding:0.4rem;border:1px solid #2a2d3e;font-family:monospace;color:#f59e0b;">v<sub>π</sub>(s) = E[G<sub>t</sub> | S<sub>t</sub>=s]</td><td style="padding:0.4rem;border:1px solid #2a2d3e;">Ch2</td></tr>
+      <tr><td style="padding:0.4rem;border:1px solid #2a2d3e;">贝尔曼方程</td><td style="padding:0.4rem;border:1px solid #2a2d3e;font-family:monospace;color:#f59e0b;">v = r<sub>π</sub> + γP<sub>π</sub>v</td><td style="padding:0.4rem;border:1px solid #2a2d3e;">Ch2</td></tr>
+      <tr><td style="padding:0.4rem;border:1px solid #2a2d3e;">贝尔曼最优方程</td><td style="padding:0.4rem;border:1px solid #2a2d3e;font-family:monospace;color:#f59e0b;">v = max<sub>π</sub>(r<sub>π</sub> + γP<sub>π</sub>v)</td><td style="padding:0.4rem;border:1px solid #2a2d3e;">Ch3</td></tr>
+      <tr><td style="padding:0.4rem;border:1px solid #2a2d3e;">价值迭代</td><td style="padding:0.4rem;border:1px solid #2a2d3e;font-family:monospace;color:#f59e0b;">v<sub>k+1</sub> = max<sub>π</sub>(r<sub>π</sub> + γP<sub>π</sub>v<sub>k</sub>)</td><td style="padding:0.4rem;border:1px solid #2a2d3e;">Ch4</td></tr>
+      <tr><td style="padding:0.4rem;border:1px solid #2a2d3e;">TD 学习</td><td style="padding:0.4rem;border:1px solid #2a2d3e;font-family:monospace;color:#f59e0b;">v ← v - α[v - (r + γv')]</td><td style="padding:0.4rem;border:1px solid #2a2d3e;">Ch7</td></tr>
+      <tr><td style="padding:0.4rem;border:1px solid #2a2d3e;">Q-learning</td><td style="padding:0.4rem;border:1px solid #2a2d3e;font-family:monospace;color:#f59e0b;">q ← q - α[q - (r + γ max q')]</td><td style="padding:0.4rem;border:1px solid #2a2d3e;">Ch7</td></tr>
+      <tr><td style="padding:0.4rem;border:1px solid #2a2d3e;">TD-Linear</td><td style="padding:0.4rem;border:1px solid #2a2d3e;font-family:monospace;color:#f59e0b;">w ← w + α[r + γφ'(T)w - φ(T)w]φ</td><td style="padding:0.4rem;border:1px solid #2a2d3e;">Ch8</td></tr>
+      <tr><td style="padding:0.4rem;border:1px solid #2a2d3e;">策略梯度</td><td style="padding:0.4rem;border:1px solid #2a2d3e;font-family:monospace;color:#f59e0b;">∇J = E[∇ln π · q<sub>π</sub>]</td><td style="padding:0.4rem;border:1px solid #2a2d3e;">Ch9</td></tr>
+      <tr><td style="padding:0.4rem;border:1px solid #2a2d3e;">确定性策略梯度</td><td style="padding:0.4rem;border:1px solid #2a2d3e;font-family:monospace;color:#f59e0b;">∇J = E[∇μ · ∇<sub>a</sub>q]</td><td style="padding:0.4rem;border:1px solid #2a2d3e;">Ch10</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- Algorithm Comparison -->
+<div class="card" style="margin-bottom:2rem;">
+  <h4 style="color:#34d399;margin-bottom:0.8rem;font-size:1rem;">⚖️ 算法对比表</h4>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:0.82rem;">
+      <tr style="background:#252840;">
+        <th style="padding:0.5rem;border:1px solid #2a2d3e;color:#6c8cff;">算法</th>
+        <th style="padding:0.5rem;border:1px solid #2a2d3e;color:#6c8cff;">类型</th>
+        <th style="padding:0.5rem;border:1px solid #2a2d3e;color:#6c8cff;">On/Off</th>
+        <th style="padding:0.5rem;border:1px solid #2a2d3e;color:#6c8cff;">需要模型</th>
+        <th style="padding:0.5rem;border:1px solid #2a2d3e;color:#6c8cff;">增量式</th>
+        <th style="padding:0.5rem;border:1px solid #2a2d3e;color:#6c8cff;">章节</th>
+      </tr>
+      <tr><td style="padding:0.4rem;border:1px solid #2a2d3e;">价值迭代</td><td>Value</td><td>—</td><td style="color:#34d399;">是</td><td>是</td><td>Ch4</td></tr>
+      <tr><td style="padding:0.4rem;border:1px solid #2a2d3e;">策略迭代</td><td>Value</td><td>—</td><td style="color:#34d399;">是</td><td>是</td><td>Ch4</td></tr>
+      <tr><td style="padding:0.4rem;border:1px solid #2a2d3e;">MC Basic</td><td>Value</td><td style="color:#22d3ee;">On</td><td style="color:#f472b6;">否</td><td style="color:#f472b6;">否</td><td>Ch5</td></tr>
+      <tr><td style="padding:0.4rem;border:1px solid #2a2d3e;">Sarsa</td><td>Value</td><td style="color:#22d3ee;">On</td><td style="color:#f472b6;">否</td><td style="color:#34d399;">是</td><td>Ch7</td></tr>
+      <tr><td style="padding:0.4rem;border:1px solid #2a2d3e;">Q-learning</td><td>Value</td><td style="color:#f472b6;">Off</td><td style="color:#f472b6;">否</td><td style="color:#34d399;">是</td><td>Ch7</td></tr>
+      <tr><td style="padding:0.4rem;border:1px solid #2a2d3e;">DQN</td><td>Value</td><td style="color:#f472b6;">Off</td><td style="color:#f472b6;">否</td><td style="color:#34d399;">是</td><td>Ch8</td></tr>
+      <tr><td style="padding:0.4rem;border:1px solid #2a2d3e;">REINFORCE</td><td>Policy</td><td style="color:#22d3ee;">On</td><td style="color:#f472b6;">否</td><td style="color:#f472b6;">否</td><td>Ch9</td></tr>
+      <tr><td style="padding:0.4rem;border:1px solid #2a2d3e;">A2C</td><td>Policy</td><td style="color:#22d3ee;">On</td><td style="color:#f472b6;">否</td><td style="color:#34d399;">是</td><td>Ch10</td></tr>
+      <tr><td style="padding:0.4rem;border:1px solid #2a2d3e;">DDPG</td><td>Policy</td><td style="color:#f472b6;">Off</td><td style="color:#f472b6;">否</td><td style="color:#34d399;">是</td><td>Ch10</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- Chapter 1 -->
+<div class="chapter ch1" onclick="toggle(this)" ondblclick="window.open('ch1-notes.html')">
+  <div class="chapter-header">
+    <span class="chapter-num">1</span>
+    <span class="chapter-title">基本概念 Basic Concepts</span>
+    <span class="chapter-page">p.1</span>
+    <span class="toggle-icon">▶</span>
+  </div>
+  <div class="sections">
+    <div class="section-item"><span class="section-num">1.1</span><span class="section-title">网格世界示例 A grid world example</span><span class="section-page">p.1</span></div>
+    <div class="section-item"><span class="section-num">1.2</span><span class="section-title">状态与动作 State and action</span><span class="section-page">p.2</span></div>
+    <div class="section-item"><span class="section-num">1.3</span><span class="section-title">状态转移 State transition</span><span class="section-page">p.3</span></div>
+    <div class="section-item"><span class="section-num">1.4</span><span class="section-title">策略 Policy</span><span class="section-page">p.4</span></div>
+    <div class="section-item"><span class="section-num">1.5</span><span class="section-title">奖励 Reward</span><span class="section-page">p.6</span></div>
+    <div class="section-item"><span class="section-num">1.6</span><span class="section-title">轨迹、回报与幕 Trajectories, returns, and episodes</span><span class="section-page">p.8</span></div>
+    <div class="section-item"><span class="section-num">1.7</span><span class="section-title">马尔可夫决策过程 Markov decision processes</span><span class="section-page">p.11</span></div>
+    <div class="section-item"><span class="section-num">1.8</span><span class="section-title">小结 Summary</span><span class="section-page">p.12</span></div>
+    <div class="section-item"><span class="section-num">1.9</span><span class="section-title">问答 Q&amp;A</span><span class="section-page">p.12</span></div>
+    <div class="keywords">
+      <span class="kw">MDP</span><span class="kw">状态</span><span class="kw">动作</span><span class="kw">策略</span><span class="kw">奖励</span><span class="kw">回报</span><span class="kw">网格世界</span>
+    </div>
+  </div>
+</div>
+
+<!-- Chapter 2 -->
+<div class="chapter ch2" onclick="toggle(this)" ondblclick="window.open('ch2-notes.html')">
+  <div class="chapter-header">
+    <span class="chapter-num">2</span>
+    <span class="chapter-title">状态价值与贝尔曼方程 State Values and Bellman Equation</span>
+    <span class="chapter-page">p.15</span>
+    <span class="toggle-icon">▶</span>
+  </div>
+  <div class="sections">
+    <div class="section-item"><span class="section-num">2.1</span><span class="section-title">引例 1：为什么回报重要？</span><span class="section-page">p.16</span></div>
+    <div class="section-item"><span class="section-num">2.2</span><span class="section-title">引例 2：如何计算回报？</span><span class="section-page">p.17</span></div>
+    <div class="section-item"><span class="section-num">2.3</span><span class="section-title">状态价值 State values</span><span class="section-page">p.19</span></div>
+    <div class="section-item"><span class="section-num">2.4</span><span class="section-title">贝尔曼方程 Bellman equation</span><span class="section-page">p.20</span></div>
+    <div class="section-item"><span class="section-num">2.5</span><span class="section-title">贝尔曼方程示例</span><span class="section-page">p.22</span></div>
+    <div class="section-item"><span class="section-num">2.6</span><span class="section-title">贝尔曼方程的矩阵-向量形式</span><span class="section-page">p.25</span></div>
+    <div class="section-item"><span class="section-num">2.7</span><span class="section-title">求解状态价值</span><span class="section-page">p.27</span></div>
+    <div class="section-item"><span class="section-num">2.7.1</span><span class="section-title">&nbsp;&nbsp;闭式解 Closed-form solution</span><span class="section-page">p.27</span></div>
+    <div class="section-item"><span class="section-num">2.7.2</span><span class="section-title">&nbsp;&nbsp;迭代解 Iterative solution</span><span class="section-page">p.28</span></div>
+    <div class="section-item"><span class="section-num">2.7.3</span><span class="section-title">&nbsp;&nbsp;示例 Illustrative examples</span><span class="section-page">p.28</span></div>
+    <div class="section-item"><span class="section-num">2.8</span><span class="section-title">从状态价值到动作价值</span><span class="section-page">p.30</span></div>
+    <div class="section-item"><span class="section-num">2.8.1</span><span class="section-title">&nbsp;&nbsp;示例</span><span class="section-page">p.31</span></div>
+    <div class="section-item"><span class="section-num">2.8.2</span><span class="section-title">&nbsp;&nbsp;动作价值的贝尔曼方程</span><span class="section-page">p.32</span></div>
+    <div class="section-item"><span class="section-num">2.9</span><span class="section-title">小结 Summary</span><span class="section-page">p.33</span></div>
+    <div class="section-item"><span class="section-num">2.10</span><span class="section-title">问答 Q&amp;A</span><span class="section-page">p.33</span></div>
+    <div class="keywords">
+      <span class="kw">贝尔曼方程</span><span class="kw">状态价值</span><span class="kw">动作价值</span><span class="kw">矩阵形式</span><span class="kw">闭式解</span><span class="kw">迭代解</span>
+    </div>
+  </div>
+</div>
+
+<!-- Chapter 3 -->
+<div class="chapter ch3" onclick="toggle(this)" ondblclick="window.open('ch3-notes.html')">
+  <div class="chapter-header">
+    <span class="chapter-num">3</span>
+    <span class="chapter-title">最优状态价值与贝尔曼最优方程</span>
+    <span class="chapter-page">p.35</span>
+    <span class="toggle-icon">▶</span>
+  </div>
+  <div class="sections">
+    <div class="section-item"><span class="section-num">3.1</span><span class="section-title">引例：如何改进策略？</span><span class="section-page">p.36</span></div>
+    <div class="section-item"><span class="section-num">3.2</span><span class="section-title">最优状态价值与最优策略</span><span class="section-page">p.37</span></div>
+    <div class="section-item"><span class="section-num">3.3</span><span class="section-title">贝尔曼最优方程 BOE</span><span class="section-page">p.38</span></div>
+    <div class="section-item"><span class="section-num">3.3.1</span><span class="section-title">&nbsp;&nbsp;BOE 右端的最大化</span><span class="section-page">p.39</span></div>
+    <div class="section-item"><span class="section-num">3.3.2</span><span class="section-title">&nbsp;&nbsp;BOE 的矩阵-向量形式</span><span class="section-page">p.40</span></div>
+    <div class="section-item"><span class="section-num">3.3.3</span><span class="section-title">&nbsp;&nbsp;压缩映射定理 Contraction mapping theorem</span><span class="section-page">p.40</span></div>
+    <div class="section-item"><span class="section-num">3.3.4</span><span class="section-title">&nbsp;&nbsp;BOE 右端的压缩性质</span><span class="section-page">p.44</span></div>
+    <div class="section-item"><span class="section-num">3.4</span><span class="section-title">从 BOE 求解最优策略</span><span class="section-page">p.46</span></div>
+    <div class="section-item"><span class="section-num">3.5</span><span class="section-title">影响最优策略的因素</span><span class="section-page">p.49</span></div>
+    <div class="section-item"><span class="section-num">3.6</span><span class="section-title">小结 Summary</span><span class="section-page">p.53</span></div>
+    <div class="section-item"><span class="section-num">3.7</span><span class="section-title">问答 Q&amp;A</span><span class="section-page">p.54</span></div>
+    <div class="keywords">
+      <span class="kw">BOE</span><span class="kw">最优策略</span><span class="kw">压缩映射</span><span class="kw">不动点</span><span class="kw">折扣因子</span>
+    </div>
+  </div>
+</div>
+
+<!-- Chapter 4 -->
+<div class="chapter ch4" onclick="toggle(this)" ondblclick="window.open('ch4-notes.html')">
+  <div class="chapter-header">
+    <span class="chapter-num">4</span>
+    <span class="chapter-title">价值迭代与策略迭代 Value / Policy Iteration</span>
+    <span class="chapter-page">p.57</span>
+    <span class="toggle-icon">▶</span>
+  </div>
+  <div class="sections">
+    <div class="section-item"><span class="section-num">4.1</span><span class="section-title">价值迭代 Value iteration</span><span class="section-page">p.58</span></div>
+    <div class="section-item"><span class="section-num">4.1.1</span><span class="section-title">&nbsp;&nbsp;逐元素形式与实现</span><span class="section-page">p.58</span></div>
+    <div class="section-item"><span class="section-num">4.1.2</span><span class="section-title">&nbsp;&nbsp;示例</span><span class="section-page">p.59</span></div>
+    <div class="section-item"><span class="section-num">4.2</span><span class="section-title">策略迭代 Policy iteration</span><span class="section-page">p.62</span></div>
+    <div class="section-item"><span class="section-num">4.2.1</span><span class="section-title">&nbsp;&nbsp;算法分析</span><span class="section-page">p.62</span></div>
+    <div class="section-item"><span class="section-num">4.2.2</span><span class="section-title">&nbsp;&nbsp;逐元素形式与实现</span><span class="section-page">p.65</span></div>
+    <div class="section-item"><span class="section-num">4.2.3</span><span class="section-title">&nbsp;&nbsp;示例</span><span class="section-page">p.67</span></div>
+    <div class="section-item"><span class="section-num">4.3</span><span class="section-title">截断策略迭代 Truncated policy iteration</span><span class="section-page">p.70</span></div>
+    <div class="section-item"><span class="section-num">4.3.1</span><span class="section-title">&nbsp;&nbsp;VI 与 PI 的比较</span><span class="section-page">p.70</span></div>
+    <div class="section-item"><span class="section-num">4.3.2</span><span class="section-title">&nbsp;&nbsp;截断策略迭代算法</span><span class="section-page">p.72</span></div>
+    <div class="section-item"><span class="section-num">4.4</span><span class="section-title">小结 Summary</span><span class="section-page">p.74</span></div>
+    <div class="section-item"><span class="section-num">4.5</span><span class="section-title">问答 Q&amp;A</span><span class="section-page">p.74</span></div>
+    <div class="keywords">
+      <span class="kw">价值迭代</span><span class="kw">策略迭代</span><span class="kw">截断策略迭代</span><span class="kw">动态规划</span><span class="kw">模型已知</span>
+    </div>
+  </div>
+</div>
+
+<!-- Chapter 5 -->
+<div class="chapter ch5" onclick="toggle(this)" ondblclick="window.open('ch5-notes.html')">
+  <div class="chapter-header">
+    <span class="chapter-num">5</span>
+    <span class="chapter-title">蒙特卡洛方法 Monte Carlo Methods</span>
+    <span class="chapter-page">p.77</span>
+    <span class="toggle-icon">▶</span>
+  </div>
+  <div class="sections">
+    <div class="section-item"><span class="section-num">5.1</span><span class="section-title">引例：均值估计</span><span class="section-page">p.78</span></div>
+    <div class="section-item"><span class="section-num">5.2</span><span class="section-title">MC Basic：最简单的 MC 算法</span><span class="section-page">p.80</span></div>
+    <div class="section-item"><span class="section-num">5.2.1</span><span class="section-title">&nbsp;&nbsp;将策略迭代转为无模型</span><span class="section-page">p.80</span></div>
+    <div class="section-item"><span class="section-num">5.2.2</span><span class="section-title">&nbsp;&nbsp;MC Basic 算法</span><span class="section-page">p.81</span></div>
+    <div class="section-item"><span class="section-num">5.2.3</span><span class="section-title">&nbsp;&nbsp;示例</span><span class="section-page">p.83</span></div>
+    <div class="section-item"><span class="section-num">5.3</span><span class="section-title">MC Exploring Starts</span><span class="section-page">p.86</span></div>
+    <div class="section-item"><span class="section-num">5.3.1</span><span class="section-title">&nbsp;&nbsp;更高效地利用样本</span><span class="section-page">p.86</span></div>
+    <div class="section-item"><span class="section-num">5.3.2</span><span class="section-title">&nbsp;&nbsp;更高效地更新策略</span><span class="section-page">p.87</span></div>
+    <div class="section-item"><span class="section-num">5.3.3</span><span class="section-title">&nbsp;&nbsp;算法描述</span><span class="section-page">p.88</span></div>
+    <div class="section-item"><span class="section-num">5.4</span><span class="section-title">MC ε-Greedy：无探索起点的学习</span><span class="section-page">p.89</span></div>
+    <div class="section-item"><span class="section-num">5.4.1</span><span class="section-title">&nbsp;&nbsp;ε-greedy 策略</span><span class="section-page">p.89</span></div>
+    <div class="section-item"><span class="section-num">5.4.2</span><span class="section-title">&nbsp;&nbsp;算法描述</span><span class="section-page">p.90</span></div>
+    <div class="section-item"><span class="section-num">5.4.3</span><span class="section-title">&nbsp;&nbsp;示例</span><span class="section-page">p.91</span></div>
+    <div class="section-item"><span class="section-num">5.5</span><span class="section-title">ε-greedy 策略的探索与利用</span><span class="section-page">p.92</span></div>
+    <div class="section-item"><span class="section-num">5.6</span><span class="section-title">小结 Summary</span><span class="section-page">p.97</span></div>
+    <div class="section-item"><span class="section-num">5.7</span><span class="section-title">问答 Q&amp;A</span><span class="section-page">p.97</span></div>
+    <div class="keywords">
+      <span class="kw">蒙特卡洛</span><span class="kw">无模型</span><span class="kw">ε-greedy</span><span class="kw">探索与利用</span><span class="kw">首次访问</span><span class="kw">每次访问</span>
+    </div>
+  </div>
+</div>
+
+<!-- Chapter 6 -->
+<div class="chapter ch6" onclick="toggle(this)" ondblclick="window.open('ch6-notes.html')">
+  <div class="chapter-header">
+    <span class="chapter-num">6</span>
+    <span class="chapter-title">随机逼近 Stochastic Approximation</span>
+    <span class="chapter-page">p.101</span>
+    <span class="toggle-icon">▶</span>
+  </div>
+  <div class="sections">
+    <div class="section-item"><span class="section-num">6.1</span><span class="section-title">引例：均值估计</span><span class="section-page">p.102</span></div>
+    <div class="section-item"><span class="section-num">6.2</span><span class="section-title">Robbins-Monro 算法</span><span class="section-page">p.103</span></div>
+    <div class="section-item"><span class="section-num">6.2.1</span><span class="section-title">&nbsp;&nbsp;收敛性质</span><span class="section-page">p.105</span></div>
+    <div class="section-item"><span class="section-num">6.2.2</span><span class="section-title">&nbsp;&nbsp;应用于均值估计</span><span class="section-page">p.108</span></div>
+    <div class="section-item"><span class="section-num">6.3</span><span class="section-title">Dvoretzky 收敛定理</span><span class="section-page">p.109</span></div>
+    <div class="section-item"><span class="section-num">6.3.1</span><span class="section-title">&nbsp;&nbsp;Dvoretzky 定理证明</span><span class="section-page">p.110</span></div>
+    <div class="section-item"><span class="section-num">6.3.2</span><span class="section-title">&nbsp;&nbsp;应用于均值估计</span><span class="section-page">p.112</span></div>
+    <div class="section-item"><span class="section-num">6.3.3</span><span class="section-title">&nbsp;&nbsp;应用于 Robbins-Monro 定理</span><span class="section-page">p.112</span></div>
+    <div class="section-item"><span class="section-num">6.3.4</span><span class="section-title">&nbsp;&nbsp;Dvoretzky 定理的推广</span><span class="section-page">p.113</span></div>
+    <div class="section-item"><span class="section-num">6.4</span><span class="section-title">随机梯度下降 SGD</span><span class="section-page">p.114</span></div>
+    <div class="section-item"><span class="section-num">6.4.1</span><span class="section-title">&nbsp;&nbsp;应用于均值估计</span><span class="section-page">p.116</span></div>
+    <div class="section-item"><span class="section-num">6.4.2</span><span class="section-title">&nbsp;&nbsp;SGD 的收敛模式</span><span class="section-page">p.116</span></div>
+    <div class="section-item"><span class="section-num">6.4.3</span><span class="section-title">&nbsp;&nbsp;SGD 的确定性表述</span><span class="section-page">p.118</span></div>
+    <div class="section-item"><span class="section-num">6.4.4</span><span class="section-title">&nbsp;&nbsp;BGD / SGD / Mini-batch GD</span><span class="section-page">p.119</span></div>
+    <div class="section-item"><span class="section-num">6.4.5</span><span class="section-title">&nbsp;&nbsp;SGD 的收敛性</span><span class="section-page">p.121</span></div>
+    <div class="section-item"><span class="section-num">6.5</span><span class="section-title">小结 Summary</span><span class="section-page">p.123</span></div>
+    <div class="section-item"><span class="section-num">6.6</span><span class="section-title">问答 Q&amp;A</span><span class="section-page">p.123</span></div>
+    <div class="keywords">
+      <span class="kw">Robbins-Monro</span><span class="kw">Dvoretzky</span><span class="kw">SGD</span><span class="kw">收敛性</span><span class="kw">随机逼近</span>
+    </div>
+  </div>
+</div>
+
+<!-- Chapter 7 -->
+<div class="chapter ch7" onclick="toggle(this)" ondblclick="window.open('ch7-notes.html')">
+  <div class="chapter-header">
+    <span class="chapter-num">7</span>
+    <span class="chapter-title">时序差分方法 Temporal-Difference Methods</span>
+    <span class="chapter-page">p.125</span>
+    <span class="toggle-icon">▶</span>
+  </div>
+  <div class="sections">
+    <div class="section-item"><span class="section-num">7.1</span><span class="section-title">TD 学习状态价值</span><span class="section-page">p.126</span></div>
+    <div class="section-item"><span class="section-num">7.1.1</span><span class="section-title">&nbsp;&nbsp;算法描述</span><span class="section-page">p.126</span></div>
+    <div class="section-item"><span class="section-num">7.1.2</span><span class="section-title">&nbsp;&nbsp;性质分析</span><span class="section-page">p.128</span></div>
+    <div class="section-item"><span class="section-num">7.1.3</span><span class="section-title">&nbsp;&nbsp;收敛分析</span><span class="section-page">p.130</span></div>
+    <div class="section-item"><span class="section-num">7.2</span><span class="section-title">TD 学习动作价值：Sarsa</span><span class="section-page">p.133</span></div>
+    <div class="section-item"><span class="section-num">7.2.1</span><span class="section-title">&nbsp;&nbsp;算法描述</span><span class="section-page">p.133</span></div>
+    <div class="section-item"><span class="section-num">7.2.2</span><span class="section-title">&nbsp;&nbsp;通过 Sarsa 学习最优策略</span><span class="section-page">p.134</span></div>
+    <div class="section-item"><span class="section-num">7.3</span><span class="section-title">n-step Sarsa</span><span class="section-page">p.138</span></div>
+    <div class="section-item"><span class="section-num">7.4</span><span class="section-title">TD 学习最优动作价值：Q-learning</span><span class="section-page">p.140</span></div>
+    <div class="section-item"><span class="section-num">7.4.1</span><span class="section-title">&nbsp;&nbsp;算法描述</span><span class="section-page">p.140</span></div>
+    <div class="section-item"><span class="section-num">7.4.2</span><span class="section-title">&nbsp;&nbsp;Off-policy vs On-policy</span><span class="section-page">p.141</span></div>
+    <div class="section-item"><span class="section-num">7.4.3</span><span class="section-title">&nbsp;&nbsp;实现</span><span class="section-page">p.144</span></div>
+    <div class="section-item"><span class="section-num">7.4.4</span><span class="section-title">&nbsp;&nbsp;示例</span><span class="section-page">p.144</span></div>
+    <div class="section-item"><span class="section-num">7.5</span><span class="section-title">统一视角 A unified viewpoint</span><span class="section-page">p.145</span></div>
+    <div class="section-item"><span class="section-num">7.6</span><span class="section-title">小结 Summary</span><span class="section-page">p.148</span></div>
+    <div class="section-item"><span class="section-num">7.7</span><span class="section-title">问答 Q&amp;A</span><span class="section-page">p.149</span></div>
+    <div class="keywords">
+      <span class="kw">TD</span><span class="kw">Sarsa</span><span class="kw">Q-learning</span><span class="kw">On-policy</span><span class="kw">Off-policy</span><span class="kw">n-step</span><span class="kw">时序差分</span>
+    </div>
+  </div>
+</div>
+
+<!-- Chapter 8 -->
+<div class="chapter ch8" onclick="toggle(this)" ondblclick="window.open('ch8-notes.html')">
+  <div class="chapter-header">
+    <span class="chapter-num">8</span>
+    <span class="chapter-title">值函数方法 Value Function Methods</span>
+    <span class="chapter-page">p.151</span>
+    <span class="toggle-icon">▶</span>
+  </div>
+  <div class="sections">
+    <div class="section-item"><span class="section-num">8.1</span><span class="section-title">价值表示：从表到函数</span><span class="section-page">p.152</span></div>
+    <div class="section-item"><span class="section-num">8.2</span><span class="section-title">基于函数逼近的 TD 学习状态价值</span><span class="section-page">p.155</span></div>
+    <div class="section-item"><span class="section-num">8.2.1</span><span class="section-title">&nbsp;&nbsp;目标函数</span><span class="section-page">p.156</span></div>
+    <div class="section-item"><span class="section-num">8.2.2</span><span class="section-title">&nbsp;&nbsp;优化算法</span><span class="section-page">p.161</span></div>
+    <div class="section-item"><span class="section-num">8.2.3</span><span class="section-title">&nbsp;&nbsp;函数逼近器的选择</span><span class="section-page">p.162</span></div>
+    <div class="section-item"><span class="section-num">8.2.4</span><span class="section-title">&nbsp;&nbsp;示例</span><span class="section-page">p.164</span></div>
+    <div class="section-item"><span class="section-num">8.2.5</span><span class="section-title">&nbsp;&nbsp;理论分析</span><span class="section-page">p.167</span></div>
+    <div class="section-item"><span class="section-num">8.3</span><span class="section-title">基于函数逼近的 TD 学习动作价值</span><span class="section-page">p.179</span></div>
+    <div class="section-item"><span class="section-num">8.3.1</span><span class="section-title">&nbsp;&nbsp;Sarsa + 函数逼近</span><span class="section-page">p.179</span></div>
+    <div class="section-item"><span class="section-num">8.3.2</span><span class="section-title">&nbsp;&nbsp;Q-learning + 函数逼近</span><span class="section-page">p.180</span></div>
+    <div class="section-item"><span class="section-num">8.4</span><span class="section-title">深度 Q-learning (DQN)</span><span class="section-page">p.181</span></div>
+    <div class="section-item"><span class="section-num">8.4.1</span><span class="section-title">&nbsp;&nbsp;算法描述</span><span class="section-page">p.182</span></div>
+    <div class="section-item"><span class="section-num">8.4.2</span><span class="section-title">&nbsp;&nbsp;示例</span><span class="section-page">p.184</span></div>
+    <div class="section-item"><span class="section-num">8.5</span><span class="section-title">小结 Summary</span><span class="section-page">p.186</span></div>
+    <div class="section-item"><span class="section-num">8.6</span><span class="section-title">问答 Q&amp;A</span><span class="section-page">p.187</span></div>
+    <div class="keywords">
+      <span class="kw">函数逼近</span><span class="kw">DQN</span><span class="kw">深度强化学习</span><span class="kw">值函数</span><span class="kw">神经网络</span>
+    </div>
+  </div>
+</div>
+
+<!-- Chapter 9 -->
+<div class="chapter ch9" onclick="toggle(this)" ondblclick="window.open('ch9-notes.html')">
+  <div class="chapter-header">
+    <span class="chapter-num">9</span>
+    <span class="chapter-title">策略梯度方法 Policy Gradient Methods</span>
+    <span class="chapter-page">p.191</span>
+    <span class="toggle-icon">▶</span>
+  </div>
+  <div class="sections">
+    <div class="section-item"><span class="section-num">9.1</span><span class="section-title">策略表示：从表到函数</span><span class="section-page">p.192</span></div>
+    <div class="section-item"><span class="section-num">9.2</span><span class="section-title">定义最优策略的指标</span><span class="section-page">p.193</span></div>
+    <div class="section-item"><span class="section-num">9.3</span><span class="section-title">指标的梯度</span><span class="section-page">p.198</span></div>
+    <div class="section-item"><span class="section-num">9.3.1</span><span class="section-title">&nbsp;&nbsp;折扣情形的梯度推导</span><span class="section-page">p.200</span></div>
+    <div class="section-item"><span class="section-num">9.3.2</span><span class="section-title">&nbsp;&nbsp;无折扣情形的梯度推导</span><span class="section-page">p.205</span></div>
+    <div class="section-item"><span class="section-num">9.4</span><span class="section-title">蒙特卡洛策略梯度 (REINFORCE)</span><span class="section-page">p.210</span></div>
+    <div class="section-item"><span class="section-num">9.5</span><span class="section-title">小结 Summary</span><span class="section-page">p.213</span></div>
+    <div class="section-item"><span class="section-num">9.6</span><span class="section-title">问答 Q&amp;A</span><span class="section-page">p.213</span></div>
+    <div class="keywords">
+      <span class="kw">策略梯度</span><span class="kw">REINFORCE</span><span class="kw">策略参数化</span><span class="kw">梯度上升</span><span class="kw">对数梯度技巧</span>
+    </div>
+  </div>
+</div>
+
+<!-- Chapter 10 -->
+<div class="chapter ch10" onclick="toggle(this)" ondblclick="window.open('ch10-notes.html')">
+  <div class="chapter-header">
+    <span class="chapter-num">10</span>
+    <span class="chapter-title">Actor-Critic 方法</span>
+    <span class="chapter-page">p.215</span>
+    <span class="toggle-icon">▶</span>
+  </div>
+  <div class="sections">
+    <div class="section-item"><span class="section-num">10.1</span><span class="section-title">最简单的 Actor-Critic (QAC)</span><span class="section-page">p.216</span></div>
+    <div class="section-item"><span class="section-num">10.2</span><span class="section-title">优势 Actor-Critic (A2C)</span><span class="section-page">p.217</span></div>
+    <div class="section-item"><span class="section-num">10.2.1</span><span class="section-title">&nbsp;&nbsp;基线不变性 Baseline invariance</span><span class="section-page">p.217</span></div>
+    <div class="section-item"><span class="section-num">10.2.2</span><span class="section-title">&nbsp;&nbsp;算法描述</span><span class="section-page">p.220</span></div>
+    <div class="section-item"><span class="section-num">10.3</span><span class="section-title">Off-policy Actor-Critic</span><span class="section-page">p.221</span></div>
+    <div class="section-item"><span class="section-num">10.3.1</span><span class="section-title">&nbsp;&nbsp;重要性采样 Importance sampling</span><span class="section-page">p.221</span></div>
+    <div class="section-item"><span class="section-num">10.3.2</span><span class="section-title">&nbsp;&nbsp;Off-policy 策略梯度定理</span><span class="section-page">p.224</span></div>
+    <div class="section-item"><span class="section-num">10.3.3</span><span class="section-title">&nbsp;&nbsp;算法描述</span><span class="section-page">p.226</span></div>
+    <div class="section-item"><span class="section-num">10.4</span><span class="section-title">确定性 Actor-Critic</span><span class="section-page">p.227</span></div>
+    <div class="section-item"><span class="section-num">10.4.1</span><span class="section-title">&nbsp;&nbsp;确定性策略梯度定理</span><span class="section-page">p.227</span></div>
+    <div class="section-item"><span class="section-num">10.4.2</span><span class="section-title">&nbsp;&nbsp;算法描述</span><span class="section-page">p.234</span></div>
+    <div class="section-item"><span class="section-num">10.5</span><span class="section-title">小结 Summary</span><span class="section-page">p.235</span></div>
+    <div class="section-item"><span class="section-num">10.6</span><span class="section-title">问答 Q&amp;A</span><span class="section-page">p.236</span></div>
+    <div class="keywords">
+      <span class="kw">Actor-Critic</span><span class="kw">A2C</span><span class="kw">DDPG</span><span class="kw">重要性采样</span><span class="kw">确定性策略梯度</span>
+    </div>
+  </div>
+</div>
+
+<!-- Appendix -->
+<div class="chapter app" onclick="toggle(this)">
+  <div class="chapter-header">
+    <span class="chapter-num">附</span>
+    <span class="chapter-title">附录 Appendices</span>
+    <span class="chapter-page">p.237</span>
+    <span class="toggle-icon">▶</span>
+  </div>
+  <div class="sections">
+    <div class="appendix-group">
+      <div class="appendix-card"><span class="a-label">A</span> 概率论预备知识 Preliminaries for Probability Theory <span class="section-page">p.237</span></div>
+      <div class="appendix-card"><span class="a-label">B</span> 测度论概率 Measure-Theoretic Probability Theory <span class="section-page">p.243</span></div>
+      <div class="appendix-card"><span class="a-label">C</span> 序列收敛性 Convergence of Sequences <span class="section-page">p.251</span></div>
+      <div class="appendix-card"><span class="a-label">C.1</span> 确定性序列收敛 <span class="section-page">p.251</span></div>
+      <div class="appendix-card"><span class="a-label">C.2</span> 随机序列收敛 <span class="section-page">p.254</span></div>
+      <div class="appendix-card"><span class="a-label">D</span> 梯度下降预备知识 Preliminaries for Gradient Descent <span class="section-page">p.259</span></div>
+    </div>
+    <div class="keywords" style="padding: 0 0 0.4rem;">
+      <span class="kw">概率论</span><span class="kw">测度论</span><span class="kw">收敛性</span><span class="kw">梯度下降</span>
+    </div>
+  </div>
+</div>
+
+<footer>
+  基于 <em>Mathematical Foundations of Reinforcement Learning</em> (Shiyu Zhao) 目录生成 · 前 6 页内容
+</footer>
+
+<script>
+function toggle(el) {
+  el.classList.toggle('open');
+}
+function toggleAll(open) {
+  document.querySelectorAll('.chapter').forEach(c => {
+    open ? c.classList.add('open') : c.classList.remove('open');
+  });
+}
+</script>
+</body>
+</html>

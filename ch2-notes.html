@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch2 状态价值与贝尔曼方程 - 强化学习的数学原理 笔记</title>
+<style>
+  :root {
+    --bg: #0f1117; --card: #1a1d2e; --border: #2a2d3e; --text: #e0e0e0;
+    --muted: #8888aa; --accent: #a78bfa; --accent2: #6c8cff; --green: #34d399;
+    --yellow: #f59e0b; --pink: #f472b6; --orange: #fb923c; --cyan: #22d3ee;
+    --tag-bg: #252840; --formula-bg: #161929; --highlight: #2a2d4a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans SC', sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.8;
+    padding: 2rem; max-width: 920px; margin: 0 auto;
+  }
+  header { text-align: center; padding: 2rem 0 1.5rem; border-bottom: 1px solid var(--border); margin-bottom: 2rem; }
+  header .ch-label { font-size: 0.85rem; color: var(--accent); letter-spacing: 2px; text-transform: uppercase; }
+  header h1 { font-size: 1.8rem; font-weight: 700; background: linear-gradient(135deg, var(--accent), var(--cyan)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  header .sub { color: var(--muted); font-size: 0.9rem; margin-top: 0.3rem; }
+  .nav-bar { display: flex; justify-content: space-between; margin-bottom: 2rem; gap: 0.5rem; flex-wrap: wrap; }
+  .nav-bar a { color: var(--muted); text-decoration: none; font-size: 0.78rem; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 0.35rem 0.7rem; transition: all 0.2s; }
+  .nav-bar a:hover { border-color: var(--accent); color: var(--text); }
+  .section { margin-bottom: 2.5rem; }
+  .section-head { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border); }
+  .section-num { font-size: 1.4rem; font-weight: 800; color: var(--accent); min-width: 2.5rem; }
+  .section-title { font-size: 1.15rem; font-weight: 600; }
+  .section-title small { font-weight: 400; color: var(--muted); font-size: 0.85rem; margin-left: 0.5rem; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1.2rem 1.4rem; margin-bottom: 1rem; }
+  .card h4 { font-size: 0.95rem; color: var(--green); margin-bottom: 0.6rem; display: flex; align-items: center; gap: 0.5rem; }
+  .concept { background: var(--formula-bg); border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0; padding: 1rem 1.2rem; margin: 0.8rem 0; }
+  .concept .label { font-size: 0.75rem; color: var(--accent); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.3rem; }
+  .concept .name { font-size: 1.05rem; font-weight: 600; color: var(--cyan); margin-bottom: 0.3rem; }
+  .formula { background: var(--formula-bg); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.4rem; margin: 0.8rem 0; font-family: 'Cascadia Code', 'Fira Code', 'Courier New', monospace; font-size: 0.88rem; color: var(--yellow); text-align: center; overflow-x: auto; }
+  .formula-left { text-align: left; }
+  .table-wrap { overflow-x: auto; margin: 0.8rem 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  th { background: var(--tag-bg); color: var(--accent); padding: 0.5rem 0.6rem; text-align: center; border: 1px solid var(--border); font-weight: 600; white-space: nowrap; }
+  td { padding: 0.4rem 0.6rem; text-align: center; border: 1px solid var(--border); }
+  tr:hover td { background: var(--highlight); }
+  .row-label { color: var(--accent2); font-weight: 600; text-align: left !important; }
+  .keypoint { background: linear-gradient(135deg, #1a2040, #1f1a35); border: 1px solid var(--accent); border-radius: 10px; padding: 1rem 1.2rem; margin: 0.8rem 0; }
+  .keypoint .kp-title { font-size: 0.8rem; color: var(--accent); font-weight: 600; margin-bottom: 0.4rem; }
+  .note { background: #1a2535; border-left: 3px solid var(--cyan); border-radius: 0 8px 8px 0; padding: 0.8rem 1rem; margin: 0.8rem 0; font-size: 0.88rem; }
+  .note::before { content: "💡 "; }
+  .warn { background: #2a2015; border-left: 3px solid var(--yellow); border-radius: 0 8px 8px 0; padding: 0.8rem 1rem; margin: 0.8rem 0; font-size: 0.88rem; }
+  .warn::before { content: "⚠️ "; }
+  ul.bullets { padding-left: 1.4rem; margin: 0.5rem 0; }
+  ul.bullets li { margin-bottom: 0.3rem; font-size: 0.9rem; }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin: 0.8rem 0; }
+  .compare > div { padding: 0.8rem; border-radius: 10px; }
+  .compare .det { background: #1a2535; border: 1px solid #2a4060; }
+  .compare .stoch { background: #251a30; border: 1px solid #4a2a60; }
+  .compare h5 { font-size: 0.85rem; margin-bottom: 0.4rem; }
+  .compare .det h5 { color: var(--cyan); }
+  .compare .stoch h5 { color: var(--pink); }
+  .toc { position: fixed; right: 1.5rem; top: 50%; transform: translateY(-50%); font-size: 0.7rem; z-index: 100; }
+  .toc a { display: block; color: var(--muted); text-decoration: none; padding: 0.15rem 0; transition: color 0.2s; white-space: nowrap; }
+  .toc a:hover { color: var(--accent); }
+  .step-box { display: flex; gap: 0.6rem; margin: 0.8rem 0; flex-wrap: wrap; }
+  .step { background: var(--tag-bg); border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.8rem; flex: 1; min-width: 180px; }
+  .step .step-num { font-size: 0.7rem; color: var(--accent); font-weight: 700; }
+  .arrow-box { display: flex; align-items: center; color: var(--muted); font-size: 1.2rem; }
+  .highlight-text { color: var(--yellow); font-weight: 600; }
+  .matrix { font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 0.82rem; line-height: 1.6; }
+  .derivation { background: var(--formula-bg); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.2rem; margin: 0.8rem 0; font-size: 0.85rem; }
+  .derivation .step-label { color: var(--accent); font-size: 0.75rem; font-weight: 600; margin-bottom: 0.3rem; }
+  @media (max-width: 1100px) { .toc { display: none; } }
+  @media (max-width: 600px) { body { padding: 1rem; } .compare { grid-template-columns: 1fr; } }
+
+  .learning-notes{background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px dashed var(--accent3,#a78bfa);border-radius:12px;padding:1.2rem 1.4rem;margin:1.5rem 0}
+  .learning-notes h4{color:var(--accent3,#a78bfa);font-size:.9rem;margin-bottom:.8rem}
+  .learning-notes textarea{width:100%;min-height:120px;background:var(--formula-bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:.8rem;font-size:.88rem;font-family:inherit;resize:vertical;line-height:1.6}
+  .learning-notes textarea:focus{outline:none;border-color:var(--accent3,#a78bfa)}
+</style>
+<script>
+MathJax = {
+  tex: {
+    inlineMath: [['\(', '\)']],
+    displayMath: [['\[', '\]']],
+    processEscapes: true
+  },
+  options: {
+    skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+  }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+
+<nav class="toc">
+  <a href="#s21">2.1 回报的重要性</a>
+  <a href="#s22">2.2 计算回报</a>
+  <a href="#s23">2.3 状态价值</a>
+  <a href="#s24">2.4 贝尔曼方程</a>
+  <a href="#s25">2.5 示例</a>
+  <a href="#s26">2.6 矩阵形式</a>
+  <a href="#s27">2.7 求解方法</a>
+  <a href="#s28">2.8 动作价值</a>
+  <a href="#s29">2.9 小结</a>
+  <a href="#s210">2.10 Q&amp;A</a>
+</nav>
+
+<header>
+  <div class="ch-label">Chapter 2</div>
+  <h1>状态价值与贝尔曼方程</h1>
+  <div class="sub">State Values and Bellman Equation · 强化学习的数学原理</div>
+</header>
+
+<div class="nav-bar">
+  <a href="ch1-notes.html">← Ch1 基本概念</a>
+  <a href="#s21">2.1</a><a href="#s22">2.2</a><a href="#s23">2.3</a><a href="#s24">2.4</a><a href="#s25">2.5</a>
+  <a href="#s26">2.6</a><a href="#s27">2.7</a><a href="#s28">2.8</a><a href="#s29">2.9</a><a href="#s210">2.10</a>
+  <a href="notes.html">目录</a>
+</div>
+
+<div class="card" style="border-color:var(--accent2,#6c8cff);">
+  <h4 style="color:var(--accent2,#6c8cff);"><span class="icon">🔗</span> 与上一章的衔接</h4>
+  <p style="font-size:.9rem;">Ch1 定义了回报，但回报无法用于随机系统（同一状态出发可能不同）。本章引入<strong>状态价值 = 回报的期望</strong>来评估策略，并用<strong>贝尔曼方程</strong>描述各状态价值间的关系——这是 RL 的数学基石。</p>
+</div>
+
+<!-- Overview -->
+<div class="card">
+  <h4><span class="icon">📌</span> 本章概览</h4>
+  <p style="font-size:0.9rem;">本章引入核心概念<strong>状态价值 (State Value)</strong> 和重要工具<strong>贝尔曼方程 (Bellman Equation)</strong>。状态价值用于评估策略的好坏；贝尔曼方程描述所有状态价值之间的关系，通过求解它可以得到状态价值——这个过程称为<strong>策略评估 (Policy Evaluation)</strong>。最后引入<strong>动作价值 (Action Value)</strong>。</p>
+  <div style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:0.6rem;">
+    <span style="font-size:0.7rem;background:var(--tag-bg);color:var(--muted);padding:0.15rem 0.5rem;border-radius:4px;">状态价值</span>
+    <span style="font-size:0.7rem;background:var(--tag-bg);color:var(--muted);padding:0.15rem 0.5rem;border-radius:4px;">贝尔曼方程</span>
+    <span style="font-size:0.7rem;background:var(--tag-bg);color:var(--muted);padding:0.15rem 0.5rem;border-radius:4px;">策略评估</span>
+    <span style="font-size:0.7rem;background:var(--tag-bg);color:var(--muted);padding:0.15rem 0.5rem;border-radius:4px;">动作价值</span>
+    <span style="font-size:0.7rem;background:var(--tag-bg);color:var(--muted);padding:0.15rem 0.5rem;border-radius:4px;">自举</span>
+  </div>
+</div>
+
+<!-- 2.1 -->
+<div class="section" id="s21">
+  <div class="section-head">
+    <span class="section-num">2.1</span>
+    <span class="section-title">引例：为什么回报重要？ <small>Motivating Example 1</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🤔</span> 三种策略对比</h4>
+    <p style="font-size:0.88rem;margin-bottom:0.8rem;">从 s₁ 出发，哪个策略最好？直觉上策略 1 最好（避开禁区），策略 2 最差（进入禁区）。能否用数学描述？</p>
+
+    <div class="compare" style="grid-template-columns:1fr 1fr 1fr;">
+      <div class="det">
+        <h5>策略 1（确定性）</h5>
+        <p style="font-size:0.82rem;">s₁ → s₃ → s₄ → s₄ ...</p>
+        <div class="formula" style="font-size:0.82rem;">return₁ = γ/(1-γ)</div>
+      </div>
+      <div class="stoch">
+        <h5>策略 2（确定性）</h5>
+        <p style="font-size:0.82rem;">s₁ → s₂ → s₄ → s₄ ...</p>
+        <div class="formula" style="font-size:0.82rem;">return₂ = -1 + γ/(1-γ)</div>
+      </div>
+      <div style="background:#1a2520;border:1px solid #2a5040;border-radius:10px;padding:0.8rem;">
+        <h5 style="font-size:0.85rem;margin-bottom:0.4rem;color:var(--green);">策略 3（随机）</h5>
+        <p style="font-size:0.82rem;">50% → s₂, 50% → s₃</p>
+        <div class="formula" style="font-size:0.82rem;">return₃ = -0.5 + γ/(1-γ)</div>
+      </div>
+    </div>
+
+    <div class="keypoint">
+      <div class="kp-title">📊 核心结论</div>
+      <div class="formula" style="font-size:0.95rem;">return₁ > return₃ > return₂ &nbsp; (∀ γ ∈ (0,1))</div>
+      <p style="font-size:0.88rem;margin-top:0.4rem;">回报越大，策略越好。<strong>回报可以用来评估策略</strong>——这是回报在 RL 中的基础性作用。</p>
+    </div>
+  </div>
+</div>
+
+<!-- 2.2 -->
+<div class="section" id="s22">
+  <div class="section-head">
+    <span class="section-num">2.2</span>
+    <span class="section-title">引例：如何计算回报？ <small>Motivating Example 2</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📐</span> 两种计算回报的方法</h4>
+
+    <p style="font-size:0.9rem;margin-bottom:0.5rem;"><strong>方法 1：按定义直接求和</strong></p>
+    <div class="formula formula-left" style="font-size:0.85rem;">
+      v₁ = r₁ + γr₂ + γ²r₃ + ...<br>
+      v₂ = r₂ + γr₃ + γ²r₄ + ...<br>
+      v₃ = r₃ + γr₄ + γ²r₁ + ...<br>
+      v₄ = r₄ + γr₁ + γ²r₂ + ...
+    </div>
+
+    <p style="font-size:0.9rem;margin-top:1rem;margin-bottom:0.5rem;"><strong>方法 2：自举 (Bootstrapping) ⭐ 更重要</strong></p>
+    <div class="derivation">
+      <div class="step-label">核心思想：用自身表达自身</div>
+      <div class="formula formula-left" style="font-size:0.85rem;border:none;padding:0.5rem 0;">
+        v₁ = r₁ + γ · <span class="highlight-text">(r₂ + γr₃ + ...)</span> = r₁ + γv₂<br>
+        v₂ = r₂ + γv₃<br>
+        v₃ = r₃ + γv₄<br>
+        v₄ = r₄ + γv₁
+      </div>
+    </div>
+
+    <div class="note">自举初看像是"无限循环"——计算 v₁ 需要 v₂，计算 v₂ 又需要 v₃... 但从数学角度看，这是一组<strong>线性方程</strong>，可以联立求解。</div>
+
+    <p style="font-size:0.9rem;margin-top:1rem;margin-bottom:0.5rem;"><strong>矩阵-向量形式</strong></p>
+    <div class="formula" style="font-size:0.95rem;">v = r + γPv</div>
+    <p style="font-size:0.88rem;color:var(--muted);margin-top:0.3rem;">闭式解：v = (I - γP)⁻¹r</p>
+
+    <div class="keypoint">
+      <div class="kp-title">🔑 贝尔曼方程的核心思想</div>
+      <p style="font-size:0.9rem;">从一个状态出发获得的回报，依赖于从其他状态出发获得的回报。<strong>状态价值之间相互关联。</strong></p>
+    </div>
+  </div>
+</div>
+
+<!-- 2.3 -->
+<div class="section" id="s23">
+  <div class="section-head">
+    <span class="section-num">2.3</span>
+    <span class="section-title">状态价值 <small>State Values</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🎲</span> 为什么需要状态价值？</h4>
+    <p style="font-size:0.88rem;">回报 (return) 无法直接用于<strong>随机系统</strong>——从同一状态出发可能得到不同的回报。因此引入<strong>状态价值 = 回报的期望</strong>。</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📝</span> 符号约定</h4>
+    <div class="table-wrap">
+      <table>
+        <tr><th>符号</th><th>含义</th><th>说明</th></tr>
+        <tr><td>S<sub>t</sub></td><td>t 时刻的状态</td><td>随机变量</td></tr>
+        <tr><td>A<sub>t</sub></td><td>t 时刻的动作</td><td>遵循策略 π</td></tr>
+        <tr><td>R<sub>t+1</sub></td><td>执行动作后的即时奖励</td><td>随机变量</td></tr>
+        <tr><td>S<sub>t+1</sub></td><td>下一时刻的状态</td><td>随机变量</td></tr>
+      </table>
+    </div>
+    <div class="formula formula-left" style="font-size:0.88rem;">
+      轨迹：S<sub>t</sub> ─A<sub>t</sub>→ S<sub>t+1</sub>, R<sub>t+1</sub> ─A<sub>t+1</sub>→ S<sub>t+2</sub>, R<sub>t+2</sub> → ...
+    </div>
+  </div>
+
+  <div class="concept">
+    <div class="label">核心定义</div>
+    <div class="name">折扣回报 Discounted Return</div>
+    <div class="formula" style="text-align:left;font-size:0.92rem;">
+      G<sub>t</sub> ≐ R<sub>t+1</sub> + γR<sub>t+2</sub> + γ²R<sub>t+3</sub> + ...
+    </div>
+    <p style="font-size:0.85rem;">G<sub>t</sub> 是随机变量（因为 R<sub>t+1</sub>, R<sub>t+2</sub>, ... 都是随机变量）</p>
+  </div>
+
+  <div class="concept">
+    <div class="label">核心定义</div>
+    <div class="name">状态价值函数 State-Value Function</div>
+    <div class="formula" style="font-size:1rem;">
+      v<sub>π</sub>(s) ≐ E[G<sub>t</sub> | S<sub>t</sub> = s]
+    </div>
+    <p style="font-size:0.88rem;">从状态 s 出发，遵循策略 π 所能获得的<strong>期望回报</strong>。</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">💡</span> 三个重要备注</h4>
+    <ul class="bullets">
+      <li><strong>依赖 s：</strong>定义是条件期望，条件为 S<sub>t</sub> = s</li>
+      <li><strong>依赖 π：</strong>不同策略 → 不同轨迹 → 不同状态价值</li>
+      <li><strong>不依赖 t：</strong>策略给定后，状态价值就确定了（平稳性）</li>
+    </ul>
+  </div>
+
+  <div class="compare">
+    <div class="det">
+      <h5>确定性系统</h5>
+      <p style="font-size:0.85rem;">同一状态出发 → 同一轨迹</p>
+      <p style="font-size:0.85rem;color:var(--green);">回报 = 状态价值</p>
+    </div>
+    <div class="stoch">
+      <h5>随机系统</h5>
+      <p style="font-size:0.85rem;">同一状态出发 → 不同轨迹</p>
+      <p style="font-size:0.85rem;color:var(--pink);">状态价值 = 回报的均值</p>
+    </div>
+  </div>
+
+  <div class="keypoint">
+    <div class="kp-title">⭐ 评估标准</div>
+    <p style="font-size:0.9rem;">状态价值越大 → 策略越好。因此<strong>状态价值是强化学习的核心概念</strong>。</p>
+  </div>
+</div>
+
+<!-- 2.4 -->
+<div class="section" id="s24">
+  <div class="section-head">
+    <span class="section-num">2.4</span>
+    <span class="section-title">贝尔曼方程 <small>Bellman Equation</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔧</span> 推导过程</h4>
+
+    <div class="derivation">
+      <div class="step-label">Step 1：回报的递推关系</div>
+      <div class="formula formula-left" style="border:none;padding:0.3rem 0;font-size:0.88rem;">
+        G<sub>t</sub> = R<sub>t+1</sub> + γR<sub>t+2</sub> + γ²R<sub>t+3</sub> + ...<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; = R<sub>t+1</sub> + γ · <span class="highlight-text">(R<sub>t+2</sub> + γR<sub>t+3</sub> + ...)</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; = R<sub>t+1</sub> + γG<sub>t+1</sub>
+      </div>
+    </div>
+
+    <div class="derivation">
+      <div class="step-label">Step 2：对两边取期望</div>
+      <div class="formula formula-left" style="border:none;padding:0.3rem 0;font-size:0.88rem;">
+        v<sub>π</sub>(s) = E[G<sub>t</sub> | S<sub>t</sub>=s]<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; = E[R<sub>t+1</sub> + γG<sub>t+1</sub> | S<sub>t</sub>=s]<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; = <span style="color:var(--green);">E[R<sub>t+1</sub> | S<sub>t</sub>=s]</span> + γ · <span style="color:var(--cyan);">E[G<sub>t+1</sub> | S<sub>t</sub>=s]</span>
+      </div>
+    </div>
+
+    <div class="derivation">
+      <div class="step-label">Step 3：展开即时奖励项</div>
+      <div class="formula formula-left" style="border:none;padding:0.3rem 0;font-size:0.85rem;">
+        E[R<sub>t+1</sub> | S<sub>t</sub>=s] = Σ<sub>a</sub> π(a|s) · Σ<sub>r</sub> p(r|s,a) · r
+      </div>
+      <p style="font-size:0.82rem;color:var(--muted);margin-top:0.3rem;">用全期望公式：先对动作求期望，再对奖励求期望</p>
+    </div>
+
+    <div class="derivation">
+      <div class="step-label">Step 4：展开未来奖励项（利用马尔可夫性质）</div>
+      <div class="formula formula-left" style="border:none;padding:0.3rem 0;font-size:0.85rem;">
+        E[G<sub>t+1</sub> | S<sub>t</sub>=s] = Σ<sub>s'</sub> E[G<sub>t+1</sub> | S<sub>t+1</sub>=s'] · p(s'|s)<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; = Σ<sub>s'</sub> v<sub>π</sub>(s') · Σ<sub>a</sub> p(s'|s,a) · π(a|s)
+      </div>
+      <p style="font-size:0.82rem;color:var(--muted);margin-top:0.3rem;">关键：E[G<sub>t+1</sub>|S<sub>t</sub>=s, S<sub>t+1</sub>=s'] = E[G<sub>t+1</sub>|S<sub>t+1</sub>=s']（马尔可夫性质）</p>
+    </div>
+  </div>
+
+  <div class="concept">
+    <div class="label">最终结果</div>
+    <div class="name">贝尔曼方程 Bellman Equation</div>
+    <div class="formula" style="font-size:0.92rem;text-align:left;">
+      v<sub>π</sub>(s) = Σ<sub>a</sub> π(a|s) [ Σ<sub>r</sub> p(r|s,a)·r + γ Σ<sub>s'</sub> p(s'|s,a)·v<sub>π</sub>(s') ]
+    </div>
+    <p style="font-size:0.88rem;margin-top:0.5rem;">= <span style="color:var(--green);">即时奖励的期望</span> + γ · <span style="color:var(--cyan);">未来奖励的期望</span></p>
+    <p style="font-size:0.88rem;margin-top:0.3rem;">= <span style="color:var(--green);">即时奖励均值</span> + γ · <span style="color:var(--cyan);">下一状态价值的期望</span></p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">💡</span> 关键备注</h4>
+    <ul class="bullets">
+      <li>v<sub>π</sub>(s) 和 v<sub>π</sub>(s') 都是未知的——但贝尔曼方程是<strong>一组线性方程</strong>，联立可解</li>
+      <li>π(a|s) 是已知的给定策略 → 求解过程 = <strong>策略评估</strong></li>
+      <li>p(r|s,a) 和 p(s'|s,a) 是模型 → 有模型时可直接求解，无模型时用后续算法</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📝</span> 等价表达形式</h4>
+    <div class="table-wrap">
+      <table>
+        <tr><th>形式</th><th>表达式</th><th>来源</th></tr>
+        <tr>
+          <td>形式 1（Sutton）</td>
+          <td style="text-align:left;font-size:0.82rem;">v(s) = Σ<sub>a</sub> π(a|s) Σ<sub>s'</sub> Σ<sub>r</sub> p(s',r|s,a)[r + γv(s')]</td>
+          <td>[3]</td>
+        </tr>
+        <tr>
+          <td>形式 2（奖励仅依赖 s'）</td>
+          <td style="text-align:left;font-size:0.82rem;">v(s) = Σ<sub>a</sub> π(a|s) Σ<sub>s'</sub> p(s'|s,a)[r(s') + γv(s')]</td>
+          <td>特殊情况</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 2.5 -->
+<div class="section" id="s25">
+  <div class="section-head">
+    <span class="section-num">2.5</span>
+    <span class="section-title">贝尔曼方程示例 <small>Examples</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📗</span> 示例 1：确定性策略</h4>
+    <p style="font-size:0.88rem;margin-bottom:0.5rem;">4 个状态链：s₁→s₃→s₄→s₄...，s₂→s₄→s₄...</p>
+    <div class="derivation">
+      <div class="step-label">写出贝尔曼方程</div>
+      <div class="formula formula-left" style="border:none;padding:0.3rem 0;font-size:0.88rem;">
+        v(s₁) = 0 + γv(s₃)<br>
+        v(s₂) = 1 + γv(s₄)<br>
+        v(s₃) = 1 + γv(s₄)<br>
+        v(s₄) = 1 + γv(s₄) &nbsp; ← 自引用！
+      </div>
+    </div>
+    <div class="derivation">
+      <div class="step-label">求解（从最后一个方程开始）</div>
+      <div class="formula formula-left" style="border:none;padding:0.3rem 0;font-size:0.88rem;">
+        v(s₄) = 1/(1-γ)<br>
+        v(s₃) = 1/(1-γ)<br>
+        v(s₂) = 1/(1-γ)<br>
+        v(s₁) = γ/(1-γ)
+      </div>
+    </div>
+    <p style="font-size:0.88rem;margin-top:0.5rem;">当 γ=0.9 时：v(s₁)=9, v(s₂)=v(s₃)=v(s₄)=10</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📙</span> 示例 2：随机策略</h4>
+    <p style="font-size:0.88rem;margin-bottom:0.5rem;">s₁ 处 50% 概率向右（r=-1），50% 概率向下（r=0）</p>
+    <div class="derivation">
+      <div class="step-label">写出贝尔曼方程</div>
+      <div class="formula formula-left" style="border:none;padding:0.3rem 0;font-size:0.88rem;">
+        v(s₁) = 0.5[0 + γv(s₃)] + 0.5[-1 + γv(s₂)]<br>
+        v(s₂) = 1 + γv(s₄)<br>
+        v(s₃) = 1 + γv(s₄)<br>
+        v(s₄) = 1 + γv(s₄)
+      </div>
+    </div>
+    <div class="derivation">
+      <div class="step-label">求解</div>
+      <div class="formula formula-left" style="border:none;padding:0.3rem 0;font-size:0.88rem;">
+        v(s₄) = v(s₃) = v(s₂) = 1/(1-γ)<br>
+        v(s₁) = -0.5 + γ/(1-γ)
+      </div>
+    </div>
+    <p style="font-size:0.88rem;margin-top:0.5rem;">当 γ=0.9 时：v(s₁)=8.5, v(s₂)=v(s₃)=v(s₄)=10</p>
+  </div>
+
+  <div class="keypoint">
+    <div class="kp-title">📊 策略比较</div>
+    <p style="font-size:0.9rem;">v<sub>π₁</sub>(s<sub>i</sub>) ≥ v<sub>π₂</sub>(s<sub>i</sub>)，∀i —— 确定性策略的状态价值 ≥ 随机策略。数学结论与直觉一致：策略 1 能避开禁区，更好。</p>
+  </div>
+</div>
+
+<!-- 2.6 -->
+<div class="section" id="s26">
+  <div class="section-head">
+    <span class="section-num">2.6</span>
+    <span class="section-title">贝尔曼方程的矩阵-向量形式 <small>Matrix-Vector Form</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔢</span> 从元素形式到矩阵形式</h4>
+    <p style="font-size:0.88rem;margin-bottom:0.5rem;">先定义辅助量：</p>
+    <div class="formula formula-left" style="font-size:0.88rem;">
+      r<sub>π</sub>(s) ≐ Σ<sub>a</sub> π(a|s) Σ<sub>r</sub> p(r|s,a)·r &nbsp;&nbsp; ← 即时奖励均值<br>
+      p<sub>π</sub>(s'|s) ≐ Σ<sub>a</sub> π(a|s)·p(s'|s,a) &nbsp;&nbsp; ← 策略下的转移概率
+    </div>
+    <p style="font-size:0.88rem;margin-top:0.5rem;">则贝尔曼方程简化为：</p>
+    <div class="formula" style="font-size:0.95rem;">v<sub>π</sub>(s) = r<sub>π</sub>(s) + γ Σ<sub>s'</sub> p<sub>π</sub>(s'|s) · v<sub>π</sub>(s')</div>
+  </div>
+
+  <div class="concept">
+    <div class="label">矩阵-向量形式</div>
+    <div class="name">贝尔曼方程的紧凑表达</div>
+    <div class="formula" style="font-size:1.1rem;">
+      <strong>v<sub>π</sub> = r<sub>π</sub> + γP<sub>π</sub> v<sub>π</sub></strong>
+    </div>
+    <p style="font-size:0.88rem;margin-top:0.5rem;">
+      其中 v<sub>π</sub> = [v(s₁),...,v(s<sub>n</sub>)]ᵀ, &nbsp; r<sub>π</sub> = [r(s₁),...,r(s<sub>n</sub>)]ᵀ,<br>
+      P<sub>π</sub> ∈ ℝ<sup>n×n</sup>, &nbsp; [P<sub>π</sub>]<sub>ij</sub> = p<sub>π</sub>(s<sub>j</sub>|s<sub>i</sub>)
+    </p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">✨</span> P<sub>π</sub> 的性质</h4>
+    <ul class="bullets">
+      <li><strong>非负矩阵</strong>：P<sub>π</sub> ≥ 0（所有元素 ≥ 0）</li>
+      <li><strong>随机矩阵</strong>：P<sub>π</sub>·<strong>1</strong> = <strong>1</strong>（每行之和 = 1）</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 2.7 -->
+<div class="section" id="s27">
+  <div class="section-head">
+    <span class="section-num">2.7</span>
+    <span class="section-title">求解状态价值 <small>Solving State Values</small></span>
+  </div>
+
+  <div class="compare">
+    <div class="det">
+      <h5>2.7.1 闭式解</h5>
+      <div class="formula" style="font-size:0.95rem;">v<sub>π</sub> = (I - γP<sub>π</sub>)⁻¹ r<sub>π</sub></div>
+    </div>
+    <div class="stoch">
+      <h5>2.7.2 迭代解</h5>
+      <div class="formula" style="font-size:0.95rem;">v<sub>k+1</sub> = r<sub>π</sub> + γP<sub>π</sub> v<sub>k</sub></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔓</span> 闭式解的性质</h4>
+    <ul class="bullets">
+      <li><strong>(I - γP<sub>π</sub>) 一定可逆</strong>（Gershgorin 圆盘定理证明：γ<1 保证特征值不为零）</li>
+      <li><strong>(I - γP<sub>π</sub>)⁻¹ ≥ I</strong>（因为 = I + γP + γ²P² + ... ≥ I ≥ 0）</li>
+      <li><strong>单调性</strong>：若 r₁ ≥ r₂，则 (I-γP)⁻¹r₁ ≥ (I-γP)⁻¹r₂</li>
+    </ul>
+    <div class="warn">闭式解主要用于理论分析，实际计算涉及矩阵求逆，通常用迭代法。</div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔄</span> 迭代法详解</h4>
+    <div class="formula" style="font-size:1rem;">
+      v<sub>k+1</sub> = r<sub>π</sub> + γP<sub>π</sub> v<sub>k</sub>, &nbsp; k = 0, 1, 2, ...
+    </div>
+    <p style="font-size:0.88rem;margin-top:0.5rem;">从初始猜测 v₀ 出发，迭代收敛：</p>
+    <div class="formula" style="font-size:0.95rem;">v<sub>k</sub> → v<sub>π</sub> = (I - γP<sub>π</sub>)⁻¹ r<sub>π</sub> &nbsp; (k → ∞)</div>
+
+    <div class="derivation" style="margin-top:0.8rem;">
+      <div class="step-label">收敛性证明（Box 2.1）</div>
+      <p style="font-size:0.85rem;">定义误差 δ<sub>k</sub> = v<sub>k</sub> - v<sub>π</sub>，代入迭代公式：</p>
+      <div class="formula formula-left" style="border:none;padding:0.3rem 0;font-size:0.85rem;">
+        δ<sub>k+1</sub> = γP<sub>π</sub> δ<sub>k</sub> = γ²P²<sub>π</sub> δ<sub>k-1</sub> = ... = γ<sup>k+1</sup>P<sup>k+1</sup><sub>π</sub> δ₀
+      </div>
+      <p style="font-size:0.85rem;margin-top:0.3rem;">因为 P<sub>π</sub> 的元素 ∈ [0,1]，所以 P<sup>k</sup><sub>π</sub> ≤ 1。又 γ<1，故 γ<sup>k</sup> → 0，即 δ<sub>k</sub> → 0 ✓</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📊</span> 2.7.3 迭代法示例结果</h4>
+    <p style="font-size:0.88rem;margin-bottom:0.5rem;">5×5 网格，γ=0.9，r<sub>boundary</sub>=r<sub>forbidden</sub>=-1, r<sub>target</sub>=+1</p>
+    <div class="compare">
+      <div class="det">
+        <h5>"好"策略的状态价值</h5>
+        <p style="font-size:0.82rem;color:var(--muted);">两个好策略状态价值相同（尽管在某些状态的动作不同）</p>
+        <p style="font-size:0.85rem;margin-top:0.4rem;">状态价值均为<strong>正数</strong>，最大 10.0</p>
+      </div>
+      <div class="stoch">
+        <h5>"差"策略的状态价值</h5>
+        <p style="font-size:0.82rem;color:var(--muted);">动作选择不合理</p>
+        <p style="font-size:0.85rem;margin-top:0.4rem;">状态价值为<strong>负数</strong>，远小于好策略</p>
+      </div>
+    </div>
+    <div class="note">不同策略可以有相同的状态价值（好策略 1 和好策略 2）。</div>
+  </div>
+</div>
+
+<!-- 2.8 -->
+<div class="section" id="s28">
+  <div class="section-head">
+    <span class="section-num">2.8</span>
+    <span class="section-title">从状态价值到动作价值 <small>Action Values</small></span>
+  </div>
+
+  <div class="concept">
+    <div class="label">核心定义</div>
+    <div class="name">动作价值函数 Action-Value Function</div>
+    <div class="formula" style="font-size:1rem;">
+      q<sub>π</sub>(s, a) ≐ E[G<sub>t</sub> | S<sub>t</sub> = s, A<sub>t</sub> = a]
+    </div>
+    <p style="font-size:0.88rem;">在状态 s 采取动作 a 后，遵循策略 π 所能获得的<strong>期望回报</strong>。</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔗</span> 状态价值与动作价值的关系</h4>
+
+    <div class="derivation">
+      <div class="step-label">关系 1：状态价值 = 动作价值的期望</div>
+      <div class="formula" style="font-size:0.95rem;">
+        v<sub>π</sub>(s) = Σ<sub>a</sub> π(a|s) · q<sub>π</sub>(s, a)
+      </div>
+      <p style="font-size:0.85rem;color:var(--muted);">从条件期望性质 E[G|S=s] = Σ<sub>a</sub> E[G|S=s,A=a]·π(a|s) 得到</p>
+    </div>
+
+    <div class="derivation">
+      <div class="step-label">关系 2：动作价值 = 即时奖励 + 下一状态价值</div>
+      <div class="formula" style="font-size:0.95rem;">
+        q<sub>π</sub>(s, a) = Σ<sub>r</sub> p(r|s,a)·r + γ Σ<sub>s'</sub> p(s'|s,a)·v<sub>π</sub>(s')
+      </div>
+      <p style="font-size:0.85rem;color:var(--muted);">= 即时奖励均值 + γ × 未来奖励均值</p>
+    </div>
+
+    <div class="keypoint">
+      <div class="kp-title">🪙 一枚硬币的两面</div>
+      <p style="font-size:0.88rem;">关系 1：从动作价值 → 状态价值<br>关系 2：从状态价值 → 动作价值</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">⚠️</span> 常见错误警示</h4>
+    <p style="font-size:0.88rem;margin-bottom:0.5rem;">策略不选的动作，动作价值就是 0 吗？<strong>错！</strong></p>
+    <ul class="bullets">
+      <li>即使策略 π 不选动作 a₁，它<strong>仍然有动作价值</strong>——只需看执行 a₁ 后会发生什么</li>
+      <li>例如 q<sub>π</sub>(s₁, a₁) = -1 + γv<sub>π</sub>(s₁)（撞墙后回到 s₁）</li>
+      <li><strong>为什么关心不被选的动作？</strong>当前策略可能不是最优的，它可能错过了最好的动作。为了找到更好的策略，必须探索所有动作。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📐</span> 动作价值的贝尔曼方程</h4>
+    <div class="formula" style="font-size:0.88rem;text-align:left;">
+      q<sub>π</sub>(s,a) = Σ<sub>r</sub> p(r|s,a)·r + γ Σ<sub>s'</sub> p(s'|s,a) Σ<sub>a'</sub> π(a'|s')·q<sub>π</sub>(s',a')
+    </div>
+    <p style="font-size:0.88rem;margin-top:0.5rem;">矩阵-向量形式：</p>
+    <div class="formula" style="font-size:1rem;">
+      q<sub>π</sub> = r̃ + γPΠq<sub>π</sub>
+    </div>
+    <p style="font-size:0.85rem;color:var(--muted);margin-top:0.3rem;">r̃ 和 P 与策略无关（仅由模型决定），策略嵌入在 Π 中。</p>
+  </div>
+</div>
+
+<!-- 2.9 -->
+<div class="section" id="s29">
+  <div class="section-head">
+    <span class="section-num">2.9</span>
+    <span class="section-title">小结 <small>Summary</small></span>
+  </div>
+  <div class="card">
+    <h4><span class="icon">📝</span> 本章要点回顾</h4>
+    <ul class="bullets">
+      <li><strong>状态价值</strong> v<sub>π</sub>(s) = E[G<sub>t</sub>|S<sub>t</sub>=s]：期望回报，用于评估策略好坏</li>
+      <li><strong>自举 (Bootstrapping)</strong>：状态价值之间相互依赖——最令人困惑但最重要的概念</li>
+      <li><strong>贝尔曼方程</strong>：描述所有状态价值关系的一组线性方程</li>
+      <li><strong>矩阵形式</strong>：v<sub>π</sub> = r<sub>π</sub> + γP<sub>π</sub>v<sub>π</sub></li>
+      <li><strong>闭式解</strong>：v<sub>π</sub> = (I-γP<sub>π</sub>)⁻¹r<sub>π</sub>（理论分析用）</li>
+      <li><strong>迭代解</strong>：v<sub>k+1</sub> = r<sub>π</sub> + γP<sub>π</sub>v<sub>k</sub>（实际计算用）</li>
+      <li><strong>策略评估</strong>：求解贝尔曼方程得到状态价值 = 评估策略</li>
+      <li><strong>动作价值</strong> q<sub>π</sub>(s,a)：在状态 s 采取动作 a 的期望回报</li>
+      <li>v<sub>π</sub>(s) 和 q<sub>π</sub>(s,a) 互为因果，是一枚硬币的两面</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 2.10 -->
+<div class="section" id="s210">
+  <div class="section-head">
+    <span class="section-num">2.10</span>
+    <span class="section-title">问答 <small>Q&amp;A</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">❓</span> 状态价值和回报的关系？</h4>
+    <p style="font-size:0.9rem;">状态价值是从该状态出发所能获得的回报的<strong>均值</strong>。</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">❓</span> 为什么关心状态价值？</h4>
+    <p style="font-size:0.9rem;">状态价值用于评估策略。最优策略正是基于状态价值定义的（下一章）。</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">❓</span> 为什么关心贝尔曼方程？</h4>
+    <p style="font-size:0.9rem;">它是分析状态价值的<strong>工具</strong>——描述了所有状态价值之间的关系。</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">❓</span> 为什么叫"策略评估"？</h4>
+    <p style="font-size:0.9rem;">求解贝尔曼方程 → 得到状态价值 → 用来评估策略 → 所以叫策略评估。</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">❓</span> 为什么要学矩阵形式？</h4>
+    <p style="font-size:0.9rem;">贝尔曼方程是一组线性方程，必须联立求解。矩阵形式是这些方程的简洁表达。</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">❓</span> 状态价值和动作价值的关系？</h4>
+    <p style="font-size:0.9rem;">状态价值是该状态下所有动作价值的期望；动作价值依赖于下一状态的状态价值。</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">❓</span> 为什么要关心策略不选的动作的价值？</h4>
+    <p style="font-size:0.9rem;">当前策略可能不是最优的，可能错过了最好的动作。<strong>为了找到更好的策略，必须探索所有动作。</strong></p>
+  </div>
+</div>
+
+<div class="learning-notes">
+  <h4>📝 我的学习笔记</h4>
+  <textarea placeholder="写下你对本章的理解、困惑、与其他资料的对比..."></textarea>
+</div>
+
+<!-- Bottom nav -->
+<div class="nav-bar" style="margin-top:2rem;">
+  <a href="ch1-notes.html">← Ch1 基本概念</a>
+  <a href="notes.html">全书目录</a>
+  <a href="ch3-notes.html">Ch3 BOE →</a>
+</div>
+
+<footer style="text-align:center;padding:2rem 0 1rem;color:var(--muted);font-size:0.75rem;border-top:1px solid var(--border);margin-top:2rem;">
+  基于 <em>Mathematical Foundations of Reinforcement Learning</em> Ch2 整理 · Shiyu Zhao
+</footer>
+
+</body>
+</html>

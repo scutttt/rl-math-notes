@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch10 Actor-Critic 方法 - 强化学习的数学原理 笔记</title>
+<style>
+  :root {
+    --bg:#0f1117;--card:#1a1d2e;--border:#2a2d3e;--text:#e0e0e0;--muted:#8888aa;
+    --accent:#f87171;--accent2:#6c8cff;--green:#34d399;
+    --yellow:#f59e0b;--pink:#f472b6;--orange:#fb923c;--cyan:#22d3ee;
+    --tag-bg:#252840;--formula-bg:#161929;--highlight:#2a2d4a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);line-height:1.8;padding:2rem;max-width:920px;margin:0 auto}
+  header{text-align:center;padding:2rem 0 1.5rem;border-bottom:1px solid var(--border);margin-bottom:2rem}
+  header .ch-label{font-size:.85rem;color:var(--accent);letter-spacing:2px;text-transform:uppercase}
+  header h1{font-size:1.8rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  header .sub{color:var(--muted);font-size:.9rem;margin-top:.3rem}
+  .nav-bar{display:flex;justify-content:space-between;margin-bottom:2rem;gap:.5rem;flex-wrap:wrap}
+  .nav-bar a{color:var(--muted);text-decoration:none;font-size:.78rem;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.35rem .7rem;transition:all .2s}
+  .nav-bar a:hover{border-color:var(--accent);color:var(--text)}
+  .section{margin-bottom:2.5rem}
+  .section-head{display:flex;align-items:center;gap:.8rem;margin-bottom:1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+  .section-num{font-size:1.4rem;font-weight:800;color:var(--accent);min-width:2.5rem}
+  .section-title{font-size:1.15rem;font-weight:600}
+  .section-title small{font-weight:400;color:var(--muted);font-size:.85rem;margin-left:.5rem}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.2rem 1.4rem;margin-bottom:1rem}
+  .card h4{font-size:.95rem;color:var(--green);margin-bottom:.6rem;display:flex;align-items:center;gap:.5rem}
+  .concept{background:var(--formula-bg);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;padding:1rem 1.2rem;margin:.8rem 0}
+  .concept .label{font-size:.75rem;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:.3rem}
+  .concept .name{font-size:1.05rem;font-weight:600;color:var(--cyan);margin-bottom:.3rem}
+  .formula{background:var(--formula-bg);border:1px solid var(--border);border-radius:10px;padding:1rem 1.4rem;margin:.8rem 0;font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:.88rem;color:var(--yellow);text-align:center;overflow-x:auto}
+  .formula-left{text-align:left}
+  .keypoint{background:linear-gradient(135deg,#1a2040,#1f1a35);border:1px solid var(--accent);border-radius:10px;padding:1rem 1.2rem;margin:.8rem 0}
+  .keypoint .kp-title{font-size:.8rem;color:var(--accent);font-weight:600;margin-bottom:.4rem}
+  .note{background:#1a2535;border-left:3px solid var(--cyan);border-radius:0 8px 8px 0;padding:.8rem 1rem;margin:.8rem 0;font-size:.88rem}
+  .note::before{content:"💡 "}
+  .warn{background:#2a2015;border-left:3px solid var(--yellow);border-radius:0 8px 8px 0;padding:.8rem 1rem;margin:.8rem 0;font-size:.88rem}
+  .warn::before{content:"⚠️ "}
+  ul.bullets{padding-left:1.4rem;margin:.5rem 0}
+  ul.bullets li{margin-bottom:.3rem;font-size:.9rem}
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:.8rem 0}
+  .compare>div{padding:.8rem;border-radius:10px}
+  .compare .left{background:#1a2535;border:1px solid #2a4060}
+  .compare .right{background:#251a30;border:1px solid #4a2a60}
+  .compare h5{font-size:.85rem;margin-bottom:.4rem}
+  .compare .left h5{color:var(--cyan)}
+  .compare .right h5{color:var(--pink)}
+  .derivation{background:var(--formula-bg);border:1px solid var(--border);border-radius:10px;padding:1rem 1.2rem;margin:.8rem 0;font-size:.85rem}
+  .derivation .step-label{color:var(--accent);font-size:.75rem;font-weight:600;margin-bottom:.3rem}
+  .toc{position:fixed;right:1.5rem;top:50%;transform:translateY(-50%);font-size:.7rem;z-index:100}
+  .toc a{display:block;color:var(--muted);text-decoration:none;padding:.15rem 0;transition:color .2s;white-space:nowrap}
+  .toc a:hover{color:var(--accent)}
+  .highlight-text{color:var(--yellow);font-weight:600}
+  .theorem{background:#141e2e;border:1px solid var(--accent);border-radius:12px;padding:1.2rem 1.4rem;margin:1rem 0}
+  .theorem .th-title{font-size:.85rem;color:var(--accent);font-weight:700;margin-bottom:.5rem;display:flex;align-items:center;gap:.5rem}
+  .proof-toggle{font-size:.75rem;color:var(--muted);cursor:pointer;border:1px solid var(--border);border-radius:6px;padding:.2rem .6rem;margin-left:auto;transition:all .2s}
+  .proof-toggle:hover{border-color:var(--accent);color:var(--text)}
+  .proof{display:none;margin-top:.8rem;padding-top:.8rem;border-top:1px dashed var(--border);font-size:.84rem;color:var(--muted)}
+  .proof.show{display:block}
+  .flow{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:.8rem 0;justify-content:center}
+  .flow-item{background:var(--tag-bg);border:1px solid var(--border);border-radius:8px;padding:.4rem .7rem;font-size:.8rem;text-align:center}
+  .flow-arrow{color:var(--muted);font-size:.9rem}
+  .table-wrap{overflow-x:auto;margin:.8rem 0}
+  table{width:100%;border-collapse:collapse;font-size:.82rem}
+  th{background:var(--tag-bg);color:var(--accent);padding:.5rem .6rem;text-align:center;border:1px solid var(--border);font-weight:600;white-space:nowrap}
+  td{padding:.4rem .6rem;text-align:center;border:1px solid var(--border)}
+  tr:hover td{background:var(--highlight)}
+  .row-label{color:var(--accent2);font-weight:600;text-align:left!important}
+  .algo{background:#111828;border:1px solid var(--accent);border-radius:12px;padding:1.2rem 1.4rem;margin:1rem 0}
+  .algo .algo-title{font-size:.85rem;color:var(--accent);font-weight:700;margin-bottom:.8rem}
+  .algo pre{font-size:.8rem;color:var(--muted);line-height:1.6;white-space:pre-wrap;overflow-x:auto}
+  .algo code{color:var(--cyan)}
+  .learning-notes{background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px dashed var(--accent3,#a78bfa);border-radius:12px;padding:1.2rem 1.4rem;margin:1.5rem 0}
+  .learning-notes h4{color:var(--accent3,#a78bfa);font-size:.9rem;margin-bottom:.8rem}
+  .learning-notes textarea{width:100%;min-height:120px;background:var(--formula-bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:.8rem;font-size:.88rem;font-family:inherit;resize:vertical;line-height:1.6}
+  .learning-notes textarea:focus{outline:none;border-color:var(--accent3,#a78bfa)}
+  @media(max-width:1100px){.toc{display:none}}
+  @media(max-width:600px){body{padding:1rem}.compare{grid-template-columns:1fr}}
+</style>
+<script>
+MathJax = {
+  tex: {
+    inlineMath: [['\(', '\)']],
+    displayMath: [['\[', '\]']],
+    processEscapes: true
+  },
+  options: {
+    skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+  }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+
+<nav class="toc">
+  <a href="#s100">概述</a>
+  <a href="#s101">10.1 QAC</a>
+  <a href="#s102">10.2 A2C</a>
+  <a href="#s103">10.3 Off-policy</a>
+  <a href="#s1031">10.3.1 重要性采样</a>
+  <a href="#s1032">10.3.2 梯度定理</a>
+  <a href="#s104">10.4 确定性</a>
+  <a href="#s1041">10.4.1 梯度定理</a>
+  <a href="#s1043">10.4.3 DDPG</a>
+  <a href="#s105">10.5 小结</a>
+  <a href="#s106">10.6 Q&amp;A</a>
+</nav>
+
+<header>
+  <div class="ch-label">Chapter 10</div>
+  <h1>Actor-Critic 方法</h1>
+  <div class="sub">Actor-Critic Methods · 强化学习的数学原理</div>
+</header>
+
+<div class="nav-bar">
+  <a href="ch9-notes.html">← Ch9 策略梯度</a>
+  <a href="#s101">10.1</a><a href="#s102">10.2</a><a href="#s103">10.3</a><a href="#s104">10.4</a><a href="#s105">10.5</a><a href="#s106">10.6</a>
+  <a href="notes.html">目录</a>
+</div>
+
+<!-- 承上启下 -->
+<div class="card" style="border-color:var(--accent2,#6c8cff);">
+  <h4 style="color:var(--accent2,#6c8cff);"><span class="icon">🔗</span> 与上一章的衔接</h4>
+  <p style="font-size:.9rem;">Ch9 的 REINFORCE 用 <strong>MC 估计</strong> q 值 → 必须等轨迹结束才能更新，且方差大。本章的思路：<strong>用 TD 学习替代 MC 估计</strong>来得到 Actor-Critic 结构。同时解决三个问题：① 降低方差（加基线 → A2C）② 提高样本效率（TD 每步更新）③ 支持 off-policy（重要性采样）和确定性策略。</p>
+</div>
+
+<!-- Overview -->
+<div class="card" id="s100">
+  <h4><span class="icon">📌</span> 本章概览</h4>
+  <p style="font-size:.9rem;">Actor-Critic = <strong>策略梯度 + TD 学习</strong>。Actor 更新策略，Critic 评估价值。</p>
+  <div class="flow">
+    <div class="flow-item" style="border-color:var(--cyan);">10.1 QAC（最简）</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-item" style="border-color:var(--green);">10.2 A2C（+基线）</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-item" style="border-color:var(--accent3);">10.3 Off-policy（+重要性采样）</div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-item" style="border-color:var(--pink);">10.4 确定性策略（+DDPG）</div>
+  </div>
+  <div class="compare" style="grid-template-columns:1fr 1fr 1fr;margin-top:.8rem;">
+    <div class="left" style="background:#1a2535;border:1px solid #2a4060;">
+      <h5 style="color:var(--cyan);font-size:.82rem;">Actor（演员）</h5>
+      <p style="font-size:.8rem;">策略更新<br>θ ← θ + α∇ln π</p>
+    </div>
+    <div style="background:#251a30;border:1px solid #4a2a60;">
+      <h5 style="font-size:.82rem;margin-bottom:.3rem;color:var(--pink);">Critic（评论家）</h5>
+      <p style="font-size:.8rem;">价值更新<br>w ← w + αδ∇v</p>
+    </div>
+    <div style="background:#1a3025;border:1px solid #2a6040;">
+      <h5 style="font-size:.82rem;margin-bottom:.3rem;color:var(--green);">Advantage</h5>
+      <p style="font-size:.8rem;">TD 误差<br>δ = r + γv(s') - v(s)</p>
+    </div>
+  </div>
+</div>
+
+<!-- 10.1 -->
+<div class="section" id="s101">
+  <div class="section-head">
+    <span class="section-num">10.1</span>
+    <span class="section-title">最简单的 Actor-Critic (QAC)</span>
+  </div>
+
+  <div class="concept">
+    <div class="label">核心思想</div>
+    <div class="name">REINFORCE + TD 估计 q 值 = QAC</div>
+    <p style="font-size:.88rem;">REINFORCE 用 MC 估计 q → 需等轨迹结束。QAC 用 TD 估计 q → 每步更新。</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔧</span> 从 REINFORCE 到 QAC</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">Ch9 的策略梯度算法 (9.32)：</p>
+    <div class="formula" style="font-size:.92rem;">
+      θ<sub>t+1</sub> = θ<sub>t</sub> + α ∇<sub>θ</sub>ln π(a<sub>t</sub>|s<sub>t</sub>,θ<sub>t</sub>) · q<sub>t</sub>(s<sub>t</sub>,a<sub>t</sub>)
+    </div>
+    <p style="font-size:.88rem;margin-top:.5rem;">这个公式本身不指定如何估计 q<sub>t</sub>。两种方式：</p>
+    <div class="compare">
+      <div class="left">
+        <h5>MC 估计 → REINFORCE</h5>
+        <p style="font-size:.82rem;">q<sub>t</sub> = 折扣回报 g<sub>t</sub><br>需等轨迹结束<br>方差大</p>
+      </div>
+      <div class="right">
+        <h5>TD 估计 → Actor-Critic</h5>
+        <p style="font-size:.82rem;">q<sub>t</sub> ≈ r + γq(s',a',w)<br>每步更新<br>方差小</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="algo">
+    <div class="algo-title">Algorithm 10.1：QAC（Q Actor-Critic）</div>
+    <pre>初始化：策略 π(a|s,θ)，价值 q(s,a,w)，α<sub>θ</sub>, α<sub>w</sub> > 0
+
+<span code>for</span> 每步 t:
+    按 π(a|s<sub>t</sub>,θ<sub>t</sub>) 生成 a<sub>t</sub>，观测 r<sub>t+1</sub>, s<sub>t+1</sub>，生成 a<sub>t+1</sub>
+    <span style="color:var(--pink)">Actor（策略更新）</span>：
+        θ ← θ + α<sub>θ</sub> ∇ln π(a<sub>t</sub>|s<sub>t</sub>,θ) · q(s<sub>t</sub>,a<sub>t</sub>,w)
+    <span style="color:var(--cyan)">Critic（价值更新 via Sarsa）</span>：
+        w ← w + α<sub>w</sub> [r<sub>t+1</sub> + γq(s<sub>t+1</sub>,a<sub>t+1</sub>,w) - q(s<sub>t</sub>,a<sub>t</sub>,w)] ∇q(s<sub>t</sub>,a<sub>t</sub>,w)</pre>
+  </div>
+
+  <div class="note">QAC 揭示核心思想：策略更新（Actor）+ 价值更新（Critic）的结合。Critic 用 Sarsa 算法（Ch8.3.1）估计动作价值。</div>
+</div>
+
+<!-- 10.2 -->
+<div class="section" id="s102">
+  <div class="section-head">
+    <span class="section-num">10.2</span>
+    <span class="section-title">优势 Actor-Critic (A2C)</span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📐</span> 10.2.1 基线不变性 Baseline Invariance</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">策略梯度对任意基线 b(s) 不变：</p>
+    <div class="formula" style="font-size:.92rem;">
+      E[∇ln π · q<sub>π</sub>] = E[∇ln π · (q<sub>π</sub> - b(s))]
+    </div>
+
+    <div class="derivation">
+      <div class="step-label">证明（基于 PDF 原文）</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.84rem;">
+        E[∇ln π · b(s)] = Σ<sub>s</sub> η(s) Σ<sub>a</sub> π(a|s) ∇ln π(a|s) · b(s)<br>
+        &nbsp; = Σ<sub>s</sub> η(s) b(s) Σ<sub>a</sub> ∇π(a|s) &nbsp;（因为 ∇ln π = ∇π/π）<br>
+        &nbsp; = Σ<sub>s</sub> η(s) b(s) · ∇(Σ<sub>a</sub> π(a|s))<br>
+        &nbsp; = Σ<sub>s</sub> η(s) b(s) · ∇(1) = <span style="color:var(--green)">0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🎯</span> 为什么需要基线？</h4>
+    <p style="font-size:.88rem;">基线不改变期望，但<strong>可以降低估计方差</strong>。设 X(S,A) = ∇ln π · [q<sub>π</sub> - b(S)]，虽然 E[X] 不变，但 var(X) 依赖于 b。</p>
+    <div class="derivation">
+      <div class="step-label">最优基线（最小化 tr[var(X)]，Box 10.1）</div>
+      <div class="formula" style="font-size:.85rem;">
+        b*(s) = E<sub>A~π</sub>[‖∇ln π(A|s,θ)‖² · q<sub>π</sub>(s,A)] / E<sub>A~π</sub>[‖∇ln π(A|s,θ)‖²]
+      </div>
+      <p style="font-size:.84rem;color:var(--muted);">太复杂不实用。去掉 ‖∇ln π‖² 权重 → 次优基线：</p>
+    </div>
+    <div class="formula" style="font-size:1rem;">
+      <strong>b†(s) = E<sub>A~π</sub>[q<sub>π</sub>(s,A)] = v<sub>π</sub>(s)</strong>
+    </div>
+    <p style="font-size:.88rem;margin-top:.3rem;">次优基线就是<strong>状态价值</strong>！简洁且有效。</p>
+  </div>
+
+  <div class="concept">
+    <div class="label">优势函数</div>
+    <div class="name">Advantage Function</div>
+    <div class="formula" style="font-size:1rem;">
+      δ<sub>π</sub>(s,a) = q<sub>π</sub>(s,a) - v<sub>π</sub>(s)
+    </div>
+    <p style="font-size:.88rem;">δ > 0 → 该动作优于平均；δ < 0 → 该动作劣于平均。只关心<strong>相对价值</strong>。</p>
+    <p style="font-size:.88rem;margin-top:.3rem;">代入基线后，梯度变为：</p>
+    <div class="formula" style="font-size:.92rem;">
+      ∇J(θ) = E[∇ln π(A|S,θ) · δ<sub>π</sub>(S,A)]
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">💡</span> TD 误差近似优势函数</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">优势函数需要同时知道 q 和 v。但可以用 TD 误差近似：</p>
+    <div class="formula" style="font-size:.92rem;">
+      q<sub>π</sub>(s,a) - v<sub>π</sub>(s) = E[R + γv<sub>π</sub>(S') - v<sub>π</sub>(S) | s,a] ≈ δ<sub>t</sub>
+    </div>
+    <div class="formula" style="font-size:.92rem;">
+      δ<sub>t</sub> = r<sub>t+1</sub> + γv(s<sub>t+1</sub>,w) - v(s<sub>t</sub>,w)
+    </div>
+    <p style="font-size:.88rem;margin-top:.3rem;">好处：只需维护<strong>一个网络</strong> v(s,w)，而非 q(s,a,w) 和 v(s,w) 两个网络。</p>
+  </div>
+
+  <div class="algo">
+    <div class="algo-title">Algorithm 10.2：A2C / TD Actor-Critic</div>
+    <pre>初始化：策略 π(a|s,θ)，价值 v(s,w)，α<sub>θ</sub>, α<sub>w</sub> > 0
+
+<span code>for</span> 每步 t:
+    按 π 生成 a<sub>t</sub>，观测 r<sub>t+1</sub>, s<sub>t+1</sub>
+    <span style="color:var(--yellow)">TD 误差</span>：δ<sub>t</sub> = r<sub>t+1</sub> + γv(s<sub>t+1</sub>,w) - v(s<sub>t</sub>,w)
+    <span style="color:var(--pink)">Actor</span>：θ ← θ + α<sub>θ</sub> δ<sub>t</sub> ∇ln π(a<sub>t</sub>|s<sub>t</sub>,θ)
+    <span style="color:var(--cyan)">Critic</span>：w ← w + α<sub>w</sub> δ<sub>t</sub> ∇v(s<sub>t</sub>,w)</pre>
+  </div>
+
+  <div class="note">策略 π(θ) 天然随机（softmax 输出） → 可直接生成样本，无需 ε-greedy。A2C 的异步变体 A3C 在多线程上并行采集经验。</div>
+</div>
+
+<!-- 10.3 -->
+<div class="section" id="s103">
+  <div class="section-head">
+    <span class="section-num">10.3</span>
+    <span class="section-title">Off-policy Actor-Critic</span>
+  </div>
+
+  <p style="font-size:.9rem;margin-bottom:1rem;">REINFORCE、QAC、A2C 都是 <strong>on-policy</strong>：行为策略 = 目标策略 π(θ)。如果已有其他策略 β 生成的样本，如何利用？→ 重要性采样。</p>
+
+  <!-- 10.3.1 -->
+  <div class="section" id="s1031" style="margin-bottom:1.5rem;">
+    <div class="section-head">
+      <span class="section-num" style="font-size:1.1rem;">10.3.1</span>
+      <span class="section-title" style="font-size:1rem;">重要性采样 Importance Sampling</span>
+    </div>
+
+    <div class="card">
+      <h4><span class="icon">📊</span> 核心思想</h4>
+      <p style="font-size:.88rem;margin-bottom:.5rem;">用分布 p₁ 的样本估计 E<sub>p₀</sub>[X]：</p>
+      <div class="formula" style="font-size:.95rem;">
+        E<sub>p₀</sub>[X] = Σ<sub>x</sub> p₀(x)·x = Σ<sub>x</sub> p₁(x) · [p₀(x)/p₁(x)] · x = E<sub>p₁</sub>[p₀(X)/p₁(X) · X]
+      </div>
+      <div class="formula" style="font-size:.95rem;">
+        ≈ (1/n) Σ<sub>i=1</sub><sup>n</sup> <span style="color:var(--green);">p₀(xᵢ)/p₁(xᵢ)</span> · xᵢ &nbsp;&nbsp; ← 加权平均
+      </div>
+      <p style="font-size:.88rem;"><span style="color:var(--green);">p₀(x)/p₁(x)</span> 称为<strong>重要性权重</strong>。</p>
+    </div>
+
+    <div class="card">
+      <h4><span class="icon">📝</span> 示例（基于 PDF p.223）</h4>
+      <p style="font-size:.88rem;margin-bottom:.5rem;">X ∈ {+1, -1}，目标分布 p₀(+1)=p₀(-1)=0.5，E<sub>p₀</sub>[X]=0</p>
+      <p style="font-size:.88rem;margin-bottom:.5rem;">采样分布 p₁(+1)=0.8, p₁(-1)=0.2，E<sub>p₁</sub>[X]=0.6</p>
+
+      <div class="table-wrap">
+        <table>
+          <tr><th>x</th><th>p₀(x)</th><th>p₁(x)</th><th>重要性权重 p₀/p₁</th></tr>
+          <tr><td>+1</td><td>0.5</td><td>0.8</td><td>0.625</td></tr>
+          <tr><td>-1</td><td>0.5</td><td>0.2</td><td>2.5</td></tr>
+        </table>
+      </div>
+
+      <p style="font-size:.88rem;margin-top:.5rem;">直接平均 p₁ 的样本 → 收敛到 E<sub>p₁</sub>[X]=0.6（错误）</p>
+      <p style="font-size:.88rem;">加权平均 → 收敛到 E<sub>p₀</sub>[X]=0（正确）</p>
+      <div class="note">权重 > 1 的样本（如 -1，权重 2.5）被"放大"，因为它们在 p₁ 中出现少但在 p₀ 中出现多。</div>
+    </div>
+
+    <div class="warn">
+      <strong>前提条件：</strong>p₁(x) ≠ 0 当 p₀(x) ≠ 0。若 p₁(+1)=1, p₁(-1)=0，则样本全是 +1，加权平均恒为 0.5 ≠ 0，估计失败。
+    </div>
+  </div>
+
+  <!-- 10.3.2 -->
+  <div class="section" id="s1032" style="margin-bottom:1.5rem;">
+    <div class="section-head">
+      <span class="section-num" style="font-size:1.1rem;">10.3.2</span>
+      <span class="section-title" style="font-size:1rem;">Off-policy 策略梯度定理</span>
+    </div>
+
+    <div class="theorem">
+      <div class="th-title">
+        <span>📐</span> 定理 10.1：Off-policy 策略梯度定理
+        <span class="proof-toggle" onclick="toggleProof(this)">展开证明 ▶</span>
+      </div>
+      <div class="formula" style="font-size:1rem;">
+        ∇J(θ) = E<sub>S~ρ, A~β</sub>[<span style="color:var(--green);">π(A|S,θ)/β(A|S)</span> · ∇ln π(A|S,θ) · q<sub>π</sub>(S,A)]
+      </div>
+      <p style="font-size:.88rem;margin-top:.5rem;">与 on-policy 版本（定理 9.1）的两个区别：</p>
+      <ul class="bullets">
+        <li>多了重要性权重 <span style="color:var(--green);">π/β</span></li>
+        <li>A ~ <span style="color:var(--pink);">β</span>（行为策略）而非 A ~ π</li>
+      </ul>
+      <div class="proof">
+        <div class="step-label">证明思路（Box 10.2）</div>
+        <p style="font-size:.83rem;margin-bottom:.3rem;">① J(θ) = Σ d<sub>β</sub>(s)v<sub>π</sub>(s)，d<sub>β</sub> 与 θ 无关 → ∇J = Σ d<sub>β</sub>(s) ∇v<sub>π</sub>(s)</p>
+        <p style="font-size:.83rem;margin-bottom:.3rem;">② 由引理 9.2：∇v<sub>π</sub>(s) = Σ<sub>s'</sub> Pr<sub>π</sub>(s'|s) Σ<sub>a</sub> ∇π(a|s',θ) q<sub>π</sub>(s',a)</p>
+        <p style="font-size:.83rem;margin-bottom:.3rem;">③ 代入整理得 Σ<sub>s</sub> ρ(s) Σ<sub>a</sub> ∇π·q，其中 ρ(s) = Σ d<sub>β</sub>(s')Pr<sub>π</sub>(s|s')</p>
+        <p style="font-size:.83rem;margin-bottom:.3rem;">④ 关键一步：利用重要性采样技巧</p>
+        <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.82rem;">
+          Σ<sub>a</sub> ∇π(a|s)·q = Σ<sub>a</sub> β(a|s) · [π(a|s)/β(a|s)] · [∇π(a|s)/π(a|s)] · q<br>
+          &nbsp; = Σ<sub>a</sub> β(a|s) · [π(a|s)/β(a|s)] · ∇ln π(a|s) · q<br>
+          &nbsp; = E<sub>A~β</sub>[π(A|s)/β(A|s) · ∇ln π(A|s) · q(s,A)]
+        </div>
+        <p style="font-size:.83rem;">⑤ 对 s 取期望 → 定理 10.1 ✓</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔧</span> 加基线 + TD 误差近似</h4>
+    <p style="font-size:.88rem;">off-policy 梯度同样对基线不变。选 b(s)=v<sub>π</sub>(s)，用 TD 误差近似优势函数：</p>
+    <div class="formula" style="font-size:.92rem;">
+      θ<sub>t+1</sub> = θ<sub>t</sub> + α<sub>θ</sub> · <span style="color:var(--green);">[π(a<sub>t</sub>|s<sub>t</sub>,θ)/β(a<sub>t</sub>|s<sub>t</sub>)]</span> · δ<sub>t</sub> · ∇ln π(a<sub>t</sub>|s<sub>t</sub>,θ)
+    </div>
+    <div class="note">重要性采样不仅用于 Actor，也用于 Critic（价值更新同样需要加权）。</div>
+  </div>
+
+  <div class="algo">
+    <div class="algo-title">Algorithm 10.3：Off-policy Actor-Critic</div>
+    <pre>给定行为策略 β(a|s)，目标策略 π(a|s,θ)
+
+<span code>for</span> 每步 t:
+    按 β 生成 a<sub>t</sub>，观测 r<sub>t+1</sub>, s<sub>t+1</sub>
+    δ<sub>t</sub> = r<sub>t+1</sub> + γv(s<sub>t+1</sub>,w) - v(s<sub>t</sub>,w)
+    <span style="color:var(--pink)">Actor</span>：θ ← θ + α<sub>θ</sub> · <span style="color:var(--green)">[π(a<sub>t</sub>|s<sub>t</sub>,θ)/β(a<sub>t</sub>|s<sub>t</sub>)]</span> · δ<sub>t</sub> · ∇ln π(a<sub>t</sub>|s<sub>t</sub>,θ)
+    <span style="color:var(--cyan)">Critic</span>：w ← w + α<sub>w</sub> · <span style="color:var(--green)">[π(a<sub>t</sub>|s<sub>t</sub>,θ)/β(a<sub>t</sub>|s<sub>t</sub>)]</span> · δ<sub>t</sub> · ∇v(s<sub>t</sub>,w)</pre>
+  </div>
+</div>
+
+<!-- 10.4 -->
+<div class="section" id="s104">
+  <div class="section-head">
+    <span class="section-num">10.4</span>
+    <span class="section-title">确定性 Actor-Critic</span>
+  </div>
+
+  <p style="font-size:.9rem;margin-bottom:1rem;">之前所有策略梯度都要求 π(a|s,θ)>0（随机策略）。本节证明确定性策略也能用策略梯度，且天然 off-policy，可处理连续动作空间。</p>
+
+  <div class="concept">
+    <div class="label">确定性策略</div>
+    <div class="name">a = μ(s, θ)</div>
+    <p style="font-size:.88rem;">直接输出动作（而非概率分布）。用神经网络实现：输入 s，输出 a。</p>
+  </div>
+
+  <!-- 10.4.1 -->
+  <div class="section" id="s1041" style="margin-bottom:1.5rem;">
+    <div class="section-head">
+      <span class="section-num" style="font-size:1.1rem;">10.4.1</span>
+      <span class="section-title" style="font-size:1rem;">确定性策略梯度定理</span>
+    </div>
+
+    <div class="theorem">
+      <div class="th-title">
+        <span>📐</span> 定理 10.2：确定性策略梯度定理
+        <span class="proof-toggle" onclick="toggleProof(this)">展开证明 ▶</span>
+      </div>
+      <div class="formula" style="font-size:1rem;">
+        ∇J(θ) = E<sub>S~η</sub>[∇<sub>θ</sub>μ(S) · (∇<sub>a</sub>q<sub>μ</sub>(S,a))|<sub>a=μ(S)</sub>]
+      </div>
+      <p style="font-size:.88rem;margin-top:.5rem;">与随机策略梯度的关键区别：</p>
+      <div class="compare">
+        <div class="left">
+          <h5>随机策略梯度</h5>
+          <p style="font-size:.82rem;">E[∇ln π · q]<br>需要采样 A~π<br>On-policy</p>
+        </div>
+        <div class="right">
+          <h5>确定性策略梯度</h5>
+          <p style="font-size:.82rem;">E[∇μ · ∇<sub>a</sub>q]<br>不需要采样动作<br><span style="color:var(--green)">天然 Off-policy</span></p>
+        </div>
+      </div>
+
+      <div class="proof">
+        <div class="step-label">证明思路</div>
+        <p style="font-size:.83rem;margin-bottom:.5rem;"><strong>关键引理 10.1</strong>：v<sub>μ</sub>(s) 的梯度</p>
+        <p style="font-size:.83rem;margin-bottom:.3rem;">由于确定性策略，v<sub>μ</sub>(s) = q<sub>μ</sub>(s, μ(s))，两边对 θ 求导：</p>
+        <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.82rem;">
+          ∇<sub>θ</sub>v<sub>μ</sub>(s) = (∇<sub>θ</sub>q<sub>μ</sub>(s,a))|<sub>a=μ</sub> + ∇<sub>θ</sub>μ(s) · (∇<sub>a</sub>q<sub>μ</sub>(s,a))|<sub>a=μ</sub>
+        </div>
+        <p style="font-size:.83rem;margin-bottom:.3rem;">其中 ∇<sub>θ</sub>q<sub>μ</sub>(s,a) = γ Σ p(s'|s,a) ∇v<sub>μ</sub>(s')（r 与 θ 无关）</p>
+        <p style="font-size:.83rem;margin-bottom:.3rem;">令 u(s) = ∇<sub>θ</sub>μ(s) · (∇<sub>a</sub>q<sub>μ</sub>)|<sub>a=μ</sub>，得矩阵方程：</p>
+        <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.82rem;">
+          ∇v<sub>μ</sub> = u + γ(P<sub>μ</sub>⊗I<sub>m</sub>) ∇v<sub>μ</sub><br>
+          → ∇v<sub>μ</sub> = (I-P<sub>μ</sub>⊗I<sub>m</sub>)⁻¹ u = [(I-γP<sub>μ</sub>)⁻¹ ⊗ I<sub>m</sub>] u
+        </div>
+        <p style="font-size:.83rem;margin-bottom:.3rem;">对每个状态 s：</p>
+        <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.82rem;">
+          ∇v<sub>μ</sub>(s) = Σ<sub>s'</sub> Pr<sub>μ</sub>(s'|s) · ∇<sub>θ</sub>μ(s') · (∇<sub>a</sub>q<sub>μ</sub>(s',a))|<sub>a=μ(s')</sub>
+        </div>
+        <p style="font-size:.83rem;margin-bottom:.5rem;">其中 Pr<sub>μ</sub>(s'|s) = Σ<sub>k</sub> γ<sup>k</sup>[P<sub>μ</sub><sup>k</sup>]<sub>ss'</sub>（折扣总转移概率）</p>
+
+        <p style="font-size:.83rem;margin-bottom:.3rem;"><strong>定理 10.3</strong>（折扣情况）：J(θ)=Σ d₀(s)v<sub>μ</sub>(s)</p>
+        <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.82rem;">
+          ∇J = Σ<sub>s</sub> ρ<sub>μ</sub>(s) ∇<sub>θ</sub>μ(s) · (∇<sub>a</sub>q<sub>μ</sub>(s,a))|<sub>a=μ(s)</sub><br>
+          ρ<sub>μ</sub>(s) = Σ<sub>s'</sub> d₀(s') Pr<sub>μ</sub>(s|s')
+        </div>
+
+        <p style="font-size:.83rem;margin-bottom:.3rem;"><strong>定理 10.4</strong>（无折扣情况）：J(θ)=r̄<sub>μ</sub></p>
+        <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.82rem;">
+          ∇J = Σ<sub>s</sub> d<sub>μ</sub>(s) ∇<sub>θ</sub>μ(s) · (∇<sub>a</sub>q<sub>μ</sub>(s,a))|<sub>a=μ(s)</sub>
+        </div>
+        <p style="font-size:.83rem;">证明利用泊松方程 v=r-r̄+Pv 和 d<sub>μ</sub><sup>T</sup>P<sub>μ</sub>=d<sub>μ</sub><sup>T</sup> 的性质消去 ∇r̄ 项。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🤔</span> 为什么确定性策略天然 off-policy？</h4>
+    <p style="font-size:.88rem;">梯度 ∇J = E[∇μ · ∇<sub>a</sub>q] 中<strong>不包含动作随机变量 A</strong>。因此不需要按 π 采样动作，任何行为策略 β 都可以。</p>
+    <p style="font-size:.88rem;margin-top:.3rem;">Critic 部分：需要 (s<sub>t</sub>, a<sub>t</sub>, r<sub>t+1</sub>, s<sub>t+1</sub>, ã<sub>t+1</sub>)，其中 ã<sub>t+1</sub>=μ(s<sub>t+1</sub>)。a<sub>t</sub> 由 β 生成（行为），ã<sub>t+1</sub> 由 μ 生成（目标）→ off-policy。</p>
+  </div>
+
+  <div class="algo">
+    <div class="algo-title">Algorithm 10.4：确定性策略梯度 (DPG)</div>
+    <pre>行为策略 β(a|s)，确定性目标策略 μ(s,θ)
+
+<span code>for</span> 每步 t:
+    按 β 生成 a<sub>t</sub>，观测 r<sub>t+1</sub>, s<sub>t+1</sub>
+    TD 误差：δ<sub>t</sub> = r<sub>t+1</sub> + γq(s<sub>t+1</sub>, μ(s<sub>t+1</sub>,θ), w) - q(s<sub>t</sub>, a<sub>t</sub>, w)
+    <span style="color:var(--pink)">Actor</span>：θ ← θ + α<sub>θ</sub> ∇<sub>θ</sub>μ(s<sub>t</sub>,θ) · (∇<sub>a</sub>q(s<sub>t</sub>,a,w))|<sub>a=μ(s<sub>t</sub>)</sub>
+    <span style="color:var(--cyan)">Critic</span>：w ← w + α<sub>w</sub> δ<sub>t</sub> ∇q(s<sub>t</sub>,a<sub>t</sub>,w)</pre>
+  </div>
+
+  <!-- DDPG -->
+  <div class="section" id="s1043" style="margin-bottom:1.5rem;">
+    <div class="section-head">
+      <span class="section-num" style="font-size:1.1rem;">10.4.3</span>
+      <span class="section-title" style="font-size:1rem;">DDPG：Deep Deterministic Policy Gradient</span>
+    </div>
+
+    <div class="card">
+      <h4><span class="icon">🧠</span> DDPG 的核心技术</h4>
+      <p style="font-size:.88rem;margin-bottom:.5rem;">DDPG = 确定性策略梯度 + DQN 的两大技巧（双网络 + 经验回放）</p>
+      <div class="table-wrap">
+        <table>
+          <tr><th>技术</th><th>来源</th><th>作用</th></tr>
+          <tr><td class="row-label">确定性策略 μ(s,θ)</td><td>DPG</td><td>直接输出动作，可处理连续动作空间</td></tr>
+          <tr><td class="row-label">主网络 + 目标网络</td><td>DQN</td><td>稳定训练，目标网络定期同步</td></tr>
+          <tr><td class="row-label">经验回放</td><td>DQN</td><td>打破样本相关性，提高数据效率</td></tr>
+          <tr><td class="row-label">探索噪声</td><td>DDPG</td><td>β = μ + 噪声（如 Ornstein-Uhlenbeck）</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h4><span class="icon">🔧</span> DDPG 网络结构</h4>
+      <p style="font-size:.88rem;margin-bottom:.5rem;">共 4 个网络：</p>
+      <div class="compare">
+        <div class="left">
+          <h5>Actor（策略网络）</h5>
+          <p style="font-size:.82rem;"><strong>主网络</strong> μ(s,θ)：每步更新<br><strong>目标网络</strong> μ(s,θ<sub>T</sub>)：定期同步</p>
+        </div>
+        <div class="right">
+          <h5>Critic（价值网络）</h5>
+          <p style="font-size:.82rem;"><strong>主网络</strong> q(s,a,w)：每步更新<br><strong>目标网络</strong> q(s,a,w<sub>T</sub>)：定期同步</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="algo">
+      <div class="algo-title">DDPG 算法流程</div>
+      <pre>初始化：Actor μ(s,θ), Critic q(s,a,w), 目标网络 θ<sub>T</sub>←θ, w<sub>T</sub>←w
+经验回放缓冲区 B
+
+<span code>for</span> 每步 t:
+    探索：按 β = μ(s,θ) + 噪声 生成 a<sub>t</sub>，观测 r<sub>t+1</sub>, s<sub>t+1</sub>
+    存储 (s<sub>t</sub>, a<sub>t</sub>, r<sub>t+1</sub>, s<sub>t+1</sub>) 到 B
+
+    从 B 采样小批量 {(s, a, r, s')}
+    目标值：y = r + γ · q(s', μ(s', θ<sub>T</sub>), w<sub>T</sub>)
+    <span style="color:var(--cyan)">Critic 更新</span>：最小化 (y - q(s,a,w))² 的均值
+    <span style="color:var(--pink)">Actor 更新</span>：θ ← θ + α<sub>θ</sub> · (1/|B|) Σ ∇<sub>θ</sub>μ(s,θ) · ∇<sub>a</sub>q(s,a,w)|<sub>a=μ(s)</sub>
+
+    软更新目标网络：
+        θ<sub>T</sub> ← τθ + (1-τ)θ<sub>T</sub>
+        w<sub>T</sub> ← τw + (1-τ)w<sub>T</sub></pre>
+    </div>
+
+    <div class="keypoint">
+      <div class="kp-title">💡 DDPG 的关键细节</div>
+      <ul class="bullets">
+        <li><strong>探索噪声</strong>：确定性策略无法探索 → 在动作上加噪声（如 Ornstein-Uhlenbeck 过程或高斯噪声）</li>
+        <li><strong>软更新</strong>：目标网络参数缓慢跟踪主网络（τ 很小，如 0.001），比硬拷贝更稳定</li>
+        <li><strong>批量归一化</strong>：对状态输入做归一化，提升训练稳定性</li>
+        <li><strong>动作输入 Critic</strong>：q(s,a,w) 的输入包含状态 s 和动作 a（不像 DQN 只输入 s）</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- 10.5 -->
+<div class="section" id="s105">
+  <div class="section-head">
+    <span class="section-num">10.5</span>
+    <span class="section-title">小结 <small>Summary</small></span>
+  </div>
+  <div class="card">
+    <h4><span class="icon">📝</span> 本章要点回顾</h4>
+    <ul class="bullets">
+      <li><strong>QAC</strong>：最简单 Actor-Critic，REINFORCE 的 TD 版本</li>
+      <li><strong>基线不变性</strong>：加 b(s) 不改变梯度期望，但可降方差。最优基线太复杂 → 次优基线 = v<sub>π</sub>(s)</li>
+      <li><strong>优势函数</strong>：δ<sub>π</sub>=q<sub>π</sub>-v<sub>π</sub>，用 TD 误差近似 → 只需一个网络</li>
+      <li><strong>A2C</strong>：On-policy Actor-Critic + 基线</li>
+      <li><strong>重要性采样</strong>：用 p₁ 样本估计 E<sub>p₀</sub>[X]，加权 p₀/p₁。前提 p₁(x)≠0 当 p₀(x)≠0</li>
+      <li><strong>Off-policy AC</strong>：重要性权重 π/β 加到 Actor 和 Critic</li>
+      <li><strong>确定性策略梯度</strong>：∇J = E[∇μ · ∇<sub>a</sub>q]，不含动作随机变量 → 天然 off-policy</li>
+      <li><strong>DDPG</strong>：DPG + 双网络 + 经验回放 + 探索噪声 + 软更新</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🗺️</span> 全书算法族谱</h4>
+    <div class="table-wrap">
+      <table>
+        <tr><th>类别</th><th>算法</th><th>特点</th><th>章节</th></tr>
+        <tr><td class="row-label" rowspan="5">Value-based</td><td>策略迭代/价值迭代</td><td>有模型, DP</td><td>Ch4</td></tr>
+        <tr><td>MC Basic / ε-Greedy</td><td>无模型, MC</td><td>Ch5</td></tr>
+        <tr><td>Sarsa / Q-learning</td><td>无模型, TD</td><td>Ch7</td></tr>
+        <tr><td>DQN</td><td>Off-policy, 深度网络, 经验回放</td><td>Ch8</td></tr>
+        <tr><td>LSTD</td><td>最小二乘, 线性</td><td>Ch8</td></tr>
+        <tr><td class="row-label" rowspan="5">Policy-based</td><td>REINFORCE</td><td>On-policy, MC</td><td>Ch9</td></tr>
+        <tr><td>QAC</td><td>On-policy, TD</td><td>Ch10</td></tr>
+        <tr><td>A2C</td><td>On-policy, TD, 基线</td><td>Ch10</td></tr>
+        <tr><td>Off-policy AC</td><td>Off-policy, 重要性采样</td><td>Ch10</td></tr>
+        <tr><td>DDPG</td><td>确定性, Off-policy, 深度网络</td><td>Ch10</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 10.6 -->
+<div class="section" id="s106">
+  <div class="section-head">
+    <span class="section-num">10.6</span>
+    <span class="section-title">问答 <small>Q&amp;A</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">❓</span> Actor-Critic 和策略梯度的关系？</h4>
+    <p style="font-size:.9rem;">Actor-Critic 就是策略梯度。当用 TD 学习估计动作价值时，策略梯度算法就叫 Actor-Critic。名称强调其<strong>结构</strong>：策略更新（Actor）+ 价值更新（Critic）。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 为什么需要基线？</h4>
+    <p style="font-size:.9rem;">策略梯度对基线不变 → 可利用基线降低估计方差。次优基线 = v<sub>π</sub>(s)，即状态价值。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 重要性采样能用于 value-based 吗？</h4>
+    <p style="font-size:.9rem;">能。它是通用技术，可用于估计任何期望值。value-based 中价值也是期望。实际上 Algorithm 10.3 的 Critic 部分就用了重要性采样。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 确定性策略梯度为什么 off-policy？</h4>
+    <p style="font-size:.9rem;">梯度 E[∇μ · ∇<sub>a</sub>q] 不含动作随机变量 → 不需要按 π 采样动作 → 任何行为策略都行。</p>
+  </div>
+</div>
+
+<!-- 学习笔记 -->
+<div class="learning-notes">
+  <h4>📝 我的学习笔记</h4>
+  <textarea placeholder="写下你对本章的理解、困惑、与其他资料的对比...&#10;&#10;例如：&#10;- Actor-Critic 的本质是用 TD 替代 MC 来估计策略梯度中的 q 值&#10;- 基线不变性的直觉：加减同一个常数不改变相对排序&#10;- 确定性策略梯度的关键：∇q 对 a 求导而非对 θ&#10;- DDPG = DPG + DQN 技巧（双网络+回放）&#10;- 与 PPO、SAC 的关系？"></textarea>
+</div>
+
+<!-- Bottom nav -->
+<div class="nav-bar" style="margin-top:2rem;">
+  <a href="ch9-notes.html">← Ch9 策略梯度</a>
+  <a href="notes.html">全书目录</a>
+  <a href="notes.html">全书目录 →</a>
+</div>
+
+<footer style="text-align:center;padding:2rem 0 1rem;color:var(--muted);font-size:.75rem;border-top:1px solid var(--border);margin-top:2rem;">
+  基于 <em>Mathematical Foundations of Reinforcement Learning</em> Ch10 整理 · Shiyu Zhao<br>
+  全书笔记完成 🎉
+</footer>
+
+<script>
+function toggleProof(btn){
+  const proof=btn.closest('.theorem').querySelector('.proof');
+  proof.classList.toggle('show');
+  btn.textContent=proof.classList.contains('show')?'收起 ▶':'展开证明 ▶';
+}
+</script>
+</body>
+</html>

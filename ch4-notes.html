@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch4 价值迭代与策略迭代 - 强化学习的数学原理 笔记</title>
+<style>
+  :root {
+    --bg:#0f1117;--card:#1a1d2e;--border:#2a2d3e;--text:#e0e0e0;--muted:#8888aa;
+    --accent:#f59e0b;--accent2:#6c8cff;--accent3:#a78bfa;--green:#34d399;
+    --yellow:#f59e0b;--pink:#f472b6;--orange:#fb923c;--cyan:#22d3ee;
+    --tag-bg:#252840;--formula-bg:#161929;--highlight:#2a2d4a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);line-height:1.8;padding:2rem;max-width:920px;margin:0 auto}
+  header{text-align:center;padding:2rem 0 1.5rem;border-bottom:1px solid var(--border);margin-bottom:2rem}
+  header .ch-label{font-size:.85rem;color:var(--accent);letter-spacing:2px;text-transform:uppercase}
+  header h1{font-size:1.8rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  header .sub{color:var(--muted);font-size:.9rem;margin-top:.3rem}
+  .nav-bar{display:flex;justify-content:space-between;margin-bottom:2rem;gap:.5rem;flex-wrap:wrap}
+  .nav-bar a{color:var(--muted);text-decoration:none;font-size:.78rem;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.35rem .7rem;transition:all .2s}
+  .nav-bar a:hover{border-color:var(--accent);color:var(--text)}
+  .section{margin-bottom:2.5rem}
+  .section-head{display:flex;align-items:center;gap:.8rem;margin-bottom:1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+  .section-num{font-size:1.4rem;font-weight:800;color:var(--accent);min-width:2.5rem}
+  .section-title{font-size:1.15rem;font-weight:600}
+  .section-title small{font-weight:400;color:var(--muted);font-size:.85rem;margin-left:.5rem}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.2rem 1.4rem;margin-bottom:1rem}
+  .card h4{font-size:.95rem;color:var(--green);margin-bottom:.6rem;display:flex;align-items:center;gap:.5rem}
+  .concept{background:var(--formula-bg);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;padding:1rem 1.2rem;margin:.8rem 0}
+  .concept .label{font-size:.75rem;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:.3rem}
+  .concept .name{font-size:1.05rem;font-weight:600;color:var(--cyan);margin-bottom:.3rem}
+  .formula{background:var(--formula-bg);border:1px solid var(--border);border-radius:10px;padding:1rem 1.4rem;margin:.8rem 0;font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:.88rem;color:var(--yellow);text-align:center;overflow-x:auto}
+  .formula-left{text-align:left}
+  .table-wrap{overflow-x:auto;margin:.8rem 0}
+  table{width:100%;border-collapse:collapse;font-size:.82rem}
+  th{background:var(--tag-bg);color:var(--accent);padding:.5rem .6rem;text-align:center;border:1px solid var(--border);font-weight:600;white-space:nowrap}
+  td{padding:.4rem .6rem;text-align:center;border:1px solid var(--border)}
+  tr:hover td{background:var(--highlight)}
+  .row-label{color:var(--accent2);font-weight:600;text-align:left!important}
+  .keypoint{background:linear-gradient(135deg,#1a2040,#1f1a35);border:1px solid var(--accent);border-radius:10px;padding:1rem 1.2rem;margin:.8rem 0}
+  .keypoint .kp-title{font-size:.8rem;color:var(--accent);font-weight:600;margin-bottom:.4rem}
+  .note{background:#1a2535;border-left:3px solid var(--cyan);border-radius:0 8px 8px 0;padding:.8rem 1rem;margin:.8rem 0;font-size:.88rem}
+  .note::before{content:"💡 "}
+  .warn{background:#2a2015;border-left:3px solid var(--yellow);border-radius:0 8px 8px 0;padding:.8rem 1rem;margin:.8rem 0;font-size:.88rem}
+  .warn::before{content:"⚠️ "}
+  ul.bullets{padding-left:1.4rem;margin:.5rem 0}
+  ul.bullets li{margin-bottom:.3rem;font-size:.9rem}
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:.8rem 0}
+  .compare>div{padding:.8rem;border-radius:10px}
+  .compare .left{background:#1a2535;border:1px solid #2a4060}
+  .compare .right{background:#251a30;border:1px solid #4a2a60}
+  .compare h5{font-size:.85rem;margin-bottom:.4rem}
+  .compare .left h5{color:var(--cyan)}
+  .compare .right h5{color:var(--pink)}
+  .derivation{background:var(--formula-bg);border:1px solid var(--border);border-radius:10px;padding:1rem 1.2rem;margin:.8rem 0;font-size:.85rem}
+  .derivation .step-label{color:var(--accent);font-size:.75rem;font-weight:600;margin-bottom:.3rem}
+  .toc{position:fixed;right:1.5rem;top:50%;transform:translateY(-50%);font-size:.7rem;z-index:100}
+  .toc a{display:block;color:var(--muted);text-decoration:none;padding:.15rem 0;transition:color .2s;white-space:nowrap}
+  .toc a:hover{color:var(--accent)}
+  .highlight-text{color:var(--yellow);font-weight:600}
+  .theorem{background:#141e2e;border:1px solid var(--accent);border-radius:12px;padding:1.2rem 1.4rem;margin:1rem 0}
+  .theorem .th-title{font-size:.85rem;color:var(--accent);font-weight:700;margin-bottom:.5rem;display:flex;align-items:center;gap:.5rem}
+  .proof-toggle{font-size:.75rem;color:var(--muted);cursor:pointer;border:1px solid var(--border);border-radius:6px;padding:.2rem .6rem;margin-left:auto;transition:all .2s}
+  .proof-toggle:hover{border-color:var(--accent);color:var(--text)}
+  .proof{display:none;margin-top:.8rem;padding-top:.8rem;border-top:1px dashed var(--border);font-size:.84rem;color:var(--muted)}
+  .proof.show{display:block}
+  .flow{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:.8rem 0;justify-content:center}
+  .flow-item{background:var(--tag-bg);border:1px solid var(--border);border-radius:8px;padding:.4rem .7rem;font-size:.8rem;text-align:center}
+  .flow-arrow{color:var(--muted);font-size:.9rem}
+  @media(max-width:1100px){.toc{display:none}}
+  @media(max-width:600px){body{padding:1rem}.compare{grid-template-columns:1fr}}
+
+  .learning-notes{background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px dashed var(--accent3,#a78bfa);border-radius:12px;padding:1.2rem 1.4rem;margin:1.5rem 0}
+  .learning-notes h4{color:var(--accent3,#a78bfa);font-size:.9rem;margin-bottom:.8rem}
+  .learning-notes textarea{width:100%;min-height:120px;background:var(--formula-bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:.8rem;font-size:.88rem;font-family:inherit;resize:vertical;line-height:1.6}
+  .learning-notes textarea:focus{outline:none;border-color:var(--accent3,#a78bfa)}
+</style>
+<script>
+MathJax = {
+  tex: {
+    inlineMath: [['\(', '\)']],
+    displayMath: [['\[', '\]']],
+    processEscapes: true
+  },
+  options: {
+    skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+  }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+
+<nav class="toc">
+  <a href="#s40">概述</a>
+  <a href="#s41">4.1 价值迭代</a>
+  <a href="#s411">4.1.1 逐元素形式</a>
+  <a href="#s412">4.1.2 示例</a>
+  <a href="#s42">4.2 策略迭代</a>
+  <a href="#s421">4.2.1 算法分析</a>
+  <a href="#s422">4.2.2 逐元素形式</a>
+  <a href="#s423">4.2.3 示例</a>
+  <a href="#s43">4.3 截断策略迭代</a>
+  <a href="#s44">4.4 小结</a>
+  <a href="#s45">4.5 Q&amp;A</a>
+</nav>
+
+<header>
+  <div class="ch-label">Chapter 4</div>
+  <h1>价值迭代与策略迭代</h1>
+  <div class="sub">Value Iteration &amp; Policy Iteration · 强化学习的数学原理</div>
+</header>
+
+<div class="nav-bar">
+  <a href="ch3-notes.html">← Ch3 BOE</a>
+  <a href="#s41">4.1</a><a href="#s42">4.2</a><a href="#s43">4.3</a><a href="#s44">4.4</a><a href="#s45">4.5</a>
+  <a href="notes.html">目录</a>
+</div>
+
+<div class="card" style="border-color:var(--accent2,#6c8cff);">
+  <h4 style="color:var(--accent2,#6c8cff);"><span class="icon">🔗</span> 与上一章的衔接</h4>
+  <p style="font-size:.9rem;">Ch3 证明了 BOE 的解存在唯一，并给出了迭代求解的理论保证。本章将这个理论算法落地为<strong>价值迭代</strong>，并引入<strong>策略迭代</strong>和<strong>截断策略迭代</strong>三种动态规划算法。它们都需要系统模型，是后续无模型算法的基础。</p>
+</div>
+
+<!-- Overview -->
+<div class="card" id="s40">
+  <h4><span class="icon">📌</span> 本章概览</h4>
+  <p style="font-size:.9rem;">本章介绍三种<strong>动态规划</strong>算法，它们都需要系统模型（已知 p(r|s,a) 和 p(s'|s,a)）：</p>
+  <div class="compare" style="grid-template-columns:1fr 1fr 1fr;">
+    <div class="left" style="background:#1a2535;border:1px solid #2a4060;">
+      <h5 style="color:var(--cyan);">价值迭代</h5>
+      <p style="font-size:.82rem;">直接求解 BOE<br>每轮：策略更新 + 价值更新</p>
+    </div>
+    <div style="background:#251a30;border:1px solid #4a2a60;">
+      <h5 style="font-size:.85rem;margin-bottom:.4rem;color:var(--pink);">策略迭代</h5>
+      <p style="font-size:.82rem;">间接求解最优策略<br>每轮：策略评估 + 策略改进</p>
+    </div>
+    <div style="background:#1a3025;border:1px solid #2a6040;">
+      <h5 style="font-size:.85rem;margin-bottom:.4rem;color:var(--green);">截断策略迭代</h5>
+      <p style="font-size:.82rem;">统一框架<br>前两者的推广</p>
+    </div>
+  </div>
+  <div class="note">这些算法是后续<strong>无模型 RL 算法</strong>（Ch5 蒙特卡洛等）的基础。例如策略迭代稍加扩展就得到蒙特卡洛算法。</div>
+</div>
+
+<!-- 4.1 -->
+<div class="section" id="s41">
+  <div class="section-head">
+    <span class="section-num">4.1</span>
+    <span class="section-title">价值迭代 <small>Value Iteration</small></span>
+  </div>
+
+  <div class="concept">
+    <div class="label">核心算法</div>
+    <div class="name">价值迭代 = 压缩映射定理建议的迭代算法</div>
+    <div class="formula" style="font-size:1rem;">
+      v<sub>k+1</sub> = max<sub>π∈Π</sub> (r<sub>π</sub> + γP<sub>π</sub> v<sub>k</sub>), &nbsp; k = 0,1,2,...
+    </div>
+    <p style="font-size:.88rem;">v<sub>k</sub> → v*（最优状态价值），π<sub>k</sub> → π*（最优策略）</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔄</span> 每轮迭代的两个步骤</h4>
+    <div class="flow">
+      <div class="flow-item" style="border-color:var(--cyan);">v<sub>k</sub>（当前价值）</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-item" style="border-color:var(--pink);">策略更新 π<sub>k+1</sub></div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-item" style="border-color:var(--green);">价值更新 v<sub>k+1</sub></div>
+    </div>
+
+    <div class="derivation">
+      <div class="step-label">Step 1：策略更新 Policy Update</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.88rem;">
+        π<sub>k+1</sub> = arg max<sub>π</sub> (r<sub>π</sub> + γP<sub>π</sub> v<sub>k</sub>)
+      </div>
+      <p style="font-size:.85rem;color:var(--muted);">即选择 q 值最大的动作构成贪心策略</p>
+    </div>
+
+    <div class="derivation">
+      <div class="step-label">Step 2：价值更新 Value Update</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.88rem;">
+        v<sub>k+1</sub> = r<sub>π<sub>k+1</sub></sub> + γP<sub>π<sub>k+1</sub></sub> v<sub>k</sub>
+      </div>
+    </div>
+  </div>
+
+  <div class="warn">v<sub>k</sub> <strong>不是</strong>任何策略的状态价值！它只是算法产生的中间值。同理 q<sub>k</sub> 也不是动作价值。</div>
+</div>
+
+<!-- 4.1.1 -->
+<div class="section" id="s411">
+  <div class="section-head">
+    <span class="section-num">4.1.1</span>
+    <span class="section-title">逐元素形式与实现</span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📝</span> 算法 4.1：价值迭代</h4>
+    <div class="derivation">
+      <div class="step-label">对每个状态 s ∈ S：</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.85rem;">
+        ① 计算 q 值：q<sub>k</sub>(s,a) = Σ<sub>r</sub> p(r|s,a)·r + γ Σ<sub>s'</sub> p(s'|s,a)·v<sub>k</sub>(s')<br>
+        ② 找最大动作：a*<sub>k</sub>(s) = arg max<sub>a</sub> q<sub>k</sub>(s,a)<br>
+        ③ 策略更新：π<sub>k+1</sub>(a|s) = 1 if a=a*<sub>k</sub>, else 0<br>
+        ④ 价值更新：v<sub>k+1</sub>(s) = max<sub>a</sub> q<sub>k</sub>(s,a)
+      </div>
+    </div>
+    <p style="font-size:.88rem;margin-top:.5rem;">总结流程：</p>
+    <div class="flow">
+      <div class="flow-item">v<sub>k</sub>(s)</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-item">q<sub>k</sub>(s,a)</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-item">贪心 π<sub>k+1</sub></div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-item">v<sub>k+1</sub> = max<sub>a</sub> q<sub>k</sub></div>
+    </div>
+    <p style="font-size:.85rem;color:var(--muted);margin-top:.5rem;">终止条件：‖v<sub>k</sub> - v<sub>k-1</sub>‖ < 预设阈值</p>
+  </div>
+</div>
+
+<!-- 4.1.2 -->
+<div class="section" id="s412">
+  <div class="section-head">
+    <span class="section-num">4.1.2</span>
+    <span class="section-title">示例 <small>Illustrative Examples</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📊</span> 2×2 网格示例（γ=0.9）</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">s₁ 到 s₄，s₃ 为禁区，s₄ 为目标。r<sub>boundary</sub>=r<sub>forbidden</sub>=-1, r<sub>target</sub>=+1</p>
+
+    <div class="table-wrap">
+      <table>
+        <tr><th colspan="7">q 值表达式 q(s,a)</th></tr>
+        <tr><th></th><th>a₁(上)</th><th>a₂(右)</th><th>a₃(下)</th><th>a₄(左)</th><th>a₅(不动)</th></tr>
+        <tr><td class="row-label">s₁</td><td>-1+γv(s₁)</td><td>-1+γv(s₂)</td><td>0+γv(s₃)</td><td>-1+γv(s₁)</td><td>0+γv(s₁)</td></tr>
+        <tr><td class="row-label">s₂</td><td>-1+γv(s₂)</td><td>-1+γv(s₂)</td><td>1+γv(s₄)</td><td>0+γv(s₁)</td><td>-1+γv(s₂)</td></tr>
+        <tr><td class="row-label">s₃</td><td>0+γv(s₁)</td><td>1+γv(s₄)</td><td>-1+γv(s₃)</td><td>-1+γv(s₃)</td><td>0+γv(s₃)</td></tr>
+        <tr><td class="row-label">s₄</td><td>-1+γv(s₂)</td><td>-1+γv(s₄)</td><td>-1+γv(s₄)</td><td>0+γv(s₃)</td><td>1+γv(s₄)</td></tr>
+      </table>
+    </div>
+
+    <div class="derivation">
+      <div class="step-label">k=0：初始 v₀ = [0,0,0,0]</div>
+      <p style="font-size:.85rem;">q 值 = 即时奖励。选择最大 q 值 → π₁：s₁→a₅(不动), s₂→a₃(下), s₃→a₂(右), s₄→a₅</p>
+      <p style="font-size:.85rem;">v₁(s₁)=0, v₁(s₂)=1, v₁(s₃)=1, v₁(s₄)=1</p>
+    </div>
+
+    <div class="derivation">
+      <div class="step-label">k=1：代入 v₁ 计算</div>
+      <p style="font-size:.85rem;">新的 q 值 → π₂：s₁→a₃(下), s₂→a₃(下), s₃→a₂(右), s₄→a₅</p>
+      <p style="font-size:.85rem;">v₂(s₁)=γ=0.9, v₂(s₂)=1+γ=1.9, v₂(s₃)=1+γ=1.9, v₂(s₄)=1+γ=1.9</p>
+    </div>
+
+    <div class="keypoint">
+      <div class="kp-title">✅ π₂ 已经是最优策略！</div>
+      <p style="font-size:.88rem;">此简单示例只需 2 轮迭代。复杂例子需要更多轮直到 v<sub>k</sub> 收敛。</p>
+    </div>
+  </div>
+</div>
+
+<!-- 4.2 -->
+<div class="section" id="s42">
+  <div class="section-head">
+    <span class="section-num">4.2</span>
+    <span class="section-title">策略迭代 <small>Policy Iteration</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔄</span> 算法思想</h4>
+    <p style="font-size:.88rem;">不同于价值迭代直接求解 BOE，策略迭代通过<strong>交替执行</strong>两个步骤来找到最优策略：</p>
+    <div class="flow">
+      <div class="flow-item" style="border-color:var(--cyan);">π<sub>k</sub></div>
+      <span class="flow-arrow">策略评估 PE →</span>
+      <div class="flow-item" style="border-color:var(--green);">v<sub>π<sub>k</sub></sub></div>
+      <span class="flow-arrow">策略改进 PI →</span>
+      <div class="flow-item" style="border-color:var(--pink);">π<sub>k+1</sub></div>
+    </div>
+  </div>
+</div>
+
+<!-- 4.2.1 -->
+<div class="section" id="s421">
+  <div class="section-head">
+    <span class="section-num">4.2.1</span>
+    <span class="section-title">算法分析</span>
+  </div>
+
+  <div class="compare">
+    <div class="left">
+      <h5>Step 1：策略评估 PE</h5>
+      <div class="formula" style="font-size:.9rem;">v<sub>π<sub>k</sub></sub> = r<sub>π<sub>k</sub></sub> + γP<sub>π<sub>k</sub></sub> v<sub>π<sub>k</sub></sub></div>
+      <p style="font-size:.85rem;margin-top:.3rem;">求解贝尔曼方程，得到 π<sub>k</sub> 的状态价值</p>
+    </div>
+    <div class="right">
+      <h5>Step 2：策略改进 PI</h5>
+      <div class="formula" style="font-size:.9rem;">π<sub>k+1</sub> = arg max<sub>π</sub> (r<sub>π</sub> + γP<sub>π</sub> v<sub>π<sub>k</sub></sub>)</div>
+      <p style="font-size:.85rem;margin-top:.3rem;">基于当前价值，贪心更新策略</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">❓</span> 三个关键问题</h4>
+    <ul class="bullets">
+      <li><strong>如何求 v<sub>π<sub>k</sub></sub>？</strong>用 Ch2 的迭代法：v<sup>(j+1)</sup><sub>π<sub>k</sub></sub> = r<sub>π<sub>k</sub></sub> + γP<sub>π<sub>k</sub></sub> v<sup>(j)</sup><sub>π<sub>k</sub></sub></li>
+      <li><strong>为什么 π<sub>k+1</sub> 比 π<sub>k</sub> 好？</strong>策略改进引理</li>
+      <li><strong>为什么最终收敛到最优？</strong>单调收敛性</li>
+    </ul>
+  </div>
+
+  <div class="theorem">
+    <div class="th-title">
+      <span>📐</span> 引理 4.1：策略改进
+      <span class="proof-toggle" onclick="toggleProof(this)">展开证明 ▶</span>
+    </div>
+    <div class="formula" style="font-size:.95rem;">
+      若 π<sub>k+1</sub> = arg max<sub>π</sub> (r<sub>π</sub> + γP<sub>π</sub> v<sub>π<sub>k</sub></sub>)，则 v<sub>π<sub>k+1</sub></sub> ≥ v<sub>π<sub>k</sub></sub>
+    </div>
+    <div class="proof">
+      <p style="font-size:.83rem;margin-bottom:.3rem;">由贝尔曼方程：v<sub>π<sub>k+1</sub></sub> = r<sub>π<sub>k+1</sub></sub> + γP<sub>π<sub>k+1</sub></sub> v<sub>π<sub>k+1</sub></sub></p>
+      <p style="font-size:.83rem;margin-bottom:.3rem;">由改进条件：r<sub>π<sub>k+1</sub></sub> + γP<sub>π<sub>k+1</sub></sub> v<sub>π<sub>k</sub></sub> ≥ r<sub>π<sub>k</sub></sub> + γP<sub>π<sub>k</sub></sub> v<sub>π<sub>k</sub></sub> = v<sub>π<sub>k</sub></sub></p>
+      <p style="font-size:.83rem;margin-bottom:.3rem;">两式相减：v<sub>π<sub>k</sub></sub> - v<sub>π<sub>k+1</sub></sub> ≤ γP<sub>π<sub>k+1</sub></sub>(v<sub>π<sub>k</sub></sub> - v<sub>π<sub>k+1</sub></sub>)</p>
+      <p style="font-size:.83rem;">反复应用：≤ γⁿPⁿ<sub>π<sub>k+1</sub></sub>(v<sub>π<sub>k</sub></sub> - v<sub>π<sub>k+1</sub></sub>) → 0（因 γ<1）</p>
+    </div>
+  </div>
+
+  <div class="theorem">
+    <div class="th-title">
+      <span>📐</span> 定理 4.1：策略迭代的收敛性
+      <span class="proof-toggle" onclick="toggleProof(this)">展开证明 ▶</span>
+    </div>
+    <p style="font-size:.88rem;">v<sub>π<sub>k</sub></sub> → v*（最优状态价值），π<sub>k</sub> → π*（最优策略）</p>
+    <div class="proof">
+      <p style="font-size:.83rem;margin-bottom:.3rem;">核心思想：证明策略迭代收敛<strong>快于</strong>价值迭代。</p>
+      <p style="font-size:.83rem;margin-bottom:.3rem;">引入价值迭代序列 v<sub>k+1</sub> = max<sub>π</sub>(r<sub>π</sub>+γP<sub>π</sub>v<sub>k</sub>)。</p>
+      <p style="font-size:.83rem;margin-bottom:.3rem;">由归纳法可证：v<sub>k</sub> ≤ v<sub>π<sub>k</sub></sub> ≤ v*</p>
+      <p style="font-size:.83rem;">因 v<sub>k</sub> → v*，夹逼得 v<sub>π<sub>k</sub></sub> → v* ✓</p>
+    </div>
+  </div>
+
+  <div class="keypoint">
+    <div class="kp-title">💡 策略迭代 vs 价值迭代</div>
+    <p style="font-size:.88rem;">从相同初值出发，策略迭代通常<strong>收敛更快</strong>，因为策略评估步骤中嵌入了额外的迭代。</p>
+  </div>
+</div>
+
+<!-- 4.2.2 -->
+<div class="section" id="s422">
+  <div class="section-head">
+    <span class="section-num">4.2.2</span>
+    <span class="section-title">逐元素形式与实现</span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📝</span> 算法 4.2：策略迭代</h4>
+    <div class="derivation">
+      <div class="step-label">策略评估（内循环）</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.85rem;">
+        v<sup>(j+1)</sup><sub>π<sub>k</sub></sub>(s) = Σ<sub>a</sub> π<sub>k</sub>(a|s) [Σ<sub>r</sub> p(r|s,a)·r + γ Σ<sub>s'</sub> p(s'|s,a)·v<sup>(j)</sup><sub>π<sub>k</sub></sub>(s')]
+      </div>
+      <p style="font-size:.82rem;color:var(--muted);">迭代直到收敛（或达到最大迭代次数）</p>
+    </div>
+    <div class="derivation">
+      <div class="step-label">策略改进</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.85rem;">
+        q<sub>π<sub>k</sub></sub>(s,a) = Σ<sub>r</sub> p(r|s,a)·r + γ Σ<sub>s'</sub> p(s'|s,a)·v<sub>π<sub>k</sub></sub>(s')<br>
+        a*<sub>k</sub>(s) = arg max<sub>a</sub> q<sub>π<sub>k</sub></sub>(s,a)<br>
+        π<sub>k+1</sub>(a|s) = 1 if a=a*<sub>k</sub>, else 0
+      </div>
+    </div>
+  </div>
+
+  <div class="note">策略迭代是"迭代中嵌套迭代"——外层迭代改进策略，内层迭代求解贝尔曼方程。理论上内层需无穷步，实际用有限步近似。</div>
+</div>
+
+<!-- 4.2.3 -->
+<div class="section" id="s423">
+  <div class="section-head">
+    <span class="section-num">4.2.3</span>
+    <span class="section-title">示例 <small>Illustrative Examples</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📊</span> 简单示例：2 状态系统</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">s₁, s₂ 两个状态，A={a<sub>ℓ</sub>, a₀, a<sub>r</sub>}，γ=0.9</p>
+
+    <div class="derivation">
+      <div class="step-label">k=0：初始策略 π₀（向左撞墙）</div>
+      <p style="font-size:.85rem;">策略评估：v<sub>π₀</sub>(s₁)=-10, v<sub>π₀</sub>(s₂)=-9</p>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <tr><th colspan="4">q<sub>π₀</sub>(s,a) 值</th></tr>
+        <tr><th></th><th>a<sub>ℓ</sub>(左)</th><th>a₀(不动)</th><th>a<sub>r</sub>(右)</th></tr>
+        <tr><td class="row-label">s₁</td><td style="color:var(--pink)">-10</td><td style="color:var(--orange)">-9</td><td style="color:var(--green)">-7.1</td></tr>
+        <tr><td class="row-label">s₂</td><td>-9</td><td style="color:var(--green)">-7.1</td><td style="color:var(--pink)">-9.1</td></tr>
+      </table>
+    </div>
+
+    <div class="derivation">
+      <div class="step-label">策略改进：选最大 q 值</div>
+      <p style="font-size:.85rem;">π₁：s₁→a<sub>r</sub>(右), s₂→a₀(不动) → <span style="color:var(--green);font-weight:600;">已是最优！</span></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📈</span> 复杂示例：5×5 网格的迭代过程</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">r<sub>boundary</sub>=-1, r<sub>forbidden</sub>=-10, r<sub>target</sub>=1, γ=0.9</p>
+    <ul class="bullets">
+      <li>从随机初始策略出发，约 10 轮收敛到最优</li>
+      <li><strong>靠近目标的状态先找到最优策略</strong>，远处的状态依赖近处的状态</li>
+      <li>状态价值呈空间梯度分布：离目标越近价值越大</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 4.3 -->
+<div class="section" id="s43">
+  <div class="section-head">
+    <span class="section-num">4.3</span>
+    <span class="section-title">截断策略迭代 <small>Truncated Policy Iteration</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔍</span> VI 与 PI 的对比</h4>
+    <div class="table-wrap">
+      <table>
+        <tr><th></th><th>价值迭代 (VI)</th><th>策略迭代 (PI)</th></tr>
+        <tr><td class="row-label">每轮步骤</td><td>策略更新 + 价值更新</td><td>策略评估 + 策略改进</td></tr>
+        <tr><td class="row-label">价值更新</td><td>一步：v<sub>k+1</sub>=r<sub>π</sub>+γP<sub>π</sub>v<sub>k</sub></td><td>无穷步：v<sub>π<sub>k</sub></sub>=r<sub>π<sub>k</sub></sub>+γP<sub>π<sub>k</sub></sub>v<sub>π<sub>k</sub></sub></td></tr>
+        <tr><td class="row-label">中间值</td><td style="color:var(--pink);">不是状态价值</td><td style="color:var(--green);">是状态价值</td></tr>
+        <tr><td class="row-label">收敛速度</td><td>较慢</td><td>较快</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔗</span> 统一视角：截断策略迭代</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">策略评估步骤只运行<strong>有限次</strong>（j<sub>truncate</sub> 次）迭代：</p>
+    <div class="formula formula-left" style="font-size:.85rem;">
+      v<sup>(0)</sup><sub>k</sub> = v<sub>k-1</sub><br>
+      v<sup>(1)</sup><sub>k</sub> = r<sub>π<sub>k</sub></sub> + γP<sub>π<sub>k</sub></sub> v<sup>(0)</sup><sub>k</sub> &nbsp; ← 价值迭代 (j<sub>truncate</sub>=1)<br>
+      v<sup>(2)</sup><sub>k</sub> = r<sub>π<sub>k</sub></sub> + γP<sub>π<sub>k</sub></sub> v<sup>(1)</sup><sub>k</sub><br>
+      ...<br>
+      v<sup>(∞)</sup><sub>k</sub> = r<sub>π<sub>k</sub></sub> + γP<sub>π<sub>k</sub></sub> v<sup>(∞)</sup><sub>k</sub> &nbsp; ← 策略迭代 (j<sub>truncate</sub>=∞)
+    </div>
+    <div class="keypoint" style="margin-top:.8rem;">
+      <div class="kp-title">⭐ 三者关系</div>
+      <p style="font-size:.9rem;">
+        <strong>价值迭代</strong> = 截断策略迭代（j<sub>truncate</sub>=1）<br>
+        <strong>策略迭代</strong> = 截断策略迭代（j<sub>truncate</sub>=∞）<br>
+        <strong>截断策略迭代</strong> = 介于两者之间的推广
+      </p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📐</span> 收敛速度对比</h4>
+    <div class="flow">
+      <div class="flow-item" style="border-color:var(--pink);">价值迭代（最慢）</div>
+      <span class="flow-arrow">&lt;</span>
+      <div class="flow-item" style="border-color:var(--green);">截断策略迭代</div>
+      <span class="flow-arrow">&lt;</span>
+      <div class="flow-item" style="border-color:var(--cyan);">策略迭代（最快）</div>
+    </div>
+    <p style="font-size:.88rem;margin-top:.5rem;">但策略迭代计算量最大（内层需无穷步）。截断策略迭代是<strong>速度与计算量的折中</strong>。</p>
+  </div>
+
+  <div class="theorem">
+    <div class="th-title">
+      <span>📐</span> 命题 4.1：价值改进
+      <span class="proof-toggle" onclick="toggleProof(this)">展开证明 ▶</span>
+    </div>
+    <p style="font-size:.88rem;">若 v<sup>(0)</sup><sub>π<sub>k</sub></sub> = v<sub>π<sub>k-1</sub></sub>，则 v<sup>(j+1)</sup><sub>π<sub>k</sub></sub> ≥ v<sup>(j)</sup><sub>π<sub>k</sub></sub>（单调递增）</p>
+    <div class="proof">
+      <p style="font-size:.83rem;margin-bottom:.3rem;">由 v<sup>(1)</sup><sub>π<sub>k</sub></sub> = r<sub>π<sub>k</sub></sub> + γP<sub>π<sub>k</sub></sub> v<sub>π<sub>k-1</sub></sub> ≥ r<sub>π<sub>k-1</sub></sub> + γP<sub>π<sub>k-1</sub></sub> v<sub>π<sub>k-1</sub></sub> = v<sub>π<sub>k-1</sub></sub> = v<sup>(0)</sup><sub>π<sub>k</sub></sub></p>
+      <p style="font-size:.83rem;">由递推 v<sup>(j+1)</sup> - v<sup>(j)</sup> = γʲPʲ<sub>π<sub>k</sub></sub>(v<sup>(1)</sup> - v<sup>(0)</sup>) ≥ 0 ✓</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">💡</span> 实践建议</h4>
+    <p style="font-size:.88rem;">策略评估步骤运行<strong>几次但不要太多</strong>。几次迭代可加速整体收敛，但过多迭代不会有显著提升。</p>
+  </div>
+</div>
+
+<!-- 4.4 -->
+<div class="section" id="s44">
+  <div class="section-head">
+    <span class="section-num">4.4</span>
+    <span class="section-title">小结 <small>Summary</small></span>
+  </div>
+  <div class="card">
+    <h4><span class="icon">📝</span> 本章要点回顾</h4>
+    <ul class="bullets">
+      <li><strong>价值迭代</strong>：直接求解 BOE，每轮 = 策略更新 + 价值更新</li>
+      <li><strong>策略迭代</strong>：每轮 = 策略评估（求贝尔曼方程）+ 策略改进（贪心）</li>
+      <li><strong>截断策略迭代</strong>：统一框架，VI 和 PI 是其特例</li>
+      <li>三种算法每轮都有<strong>两个步骤</strong>：一个更新价值，一个更新策略</li>
+      <li>价值与策略的交替更新 = <strong>广义策略迭代 (GPI)</strong>，贯穿全书大多数 RL 算法</li>
+      <li>这些算法都需要<strong>系统模型</strong>（动态规划）。Ch5 开始介绍无模型算法</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 4.5 -->
+<div class="section" id="s45">
+  <div class="section-head">
+    <span class="section-num">4.5</span>
+    <span class="section-title">问答 <small>Q&amp;A</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">❓</span> 价值迭代保证找到最优策略吗？</h4>
+    <p style="font-size:.9rem;">是的。它是压缩映射定理建议的算法，收敛性有保证。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> VI 的中间值是状态价值吗？</h4>
+    <p style="font-size:.9rem;">不是。它们不满足任何策略的贝尔曼方程。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> PI 的中间值是状态价值吗？</h4>
+    <p style="font-size:.9rem;">是的。它们是当前策略的贝尔曼方程的解。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> PI 保证找到最优策略吗？</h4>
+    <p style="font-size:.9rem;">是的。本章给出了严格证明（v<sub>π<sub>k</sub></sub> 单调递增且有上界 v*）。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 截断策略迭代的中间值是状态价值吗？</h4>
+    <p style="font-size:.9rem;">不是。只有内层迭代无穷次才能得到真实状态价值。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 策略评估应该迭代多少次？</h4>
+    <p style="font-size:.9rem;">几次但不要太多。几次可加速收敛，过多不会有显著提升。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 什么是广义策略迭代 (GPI)？</h4>
+    <p style="font-size:.9rem;">不是具体算法，而是价值更新与策略更新<strong>交替进行</strong>的一般思想。本书大多数 RL 算法都属于 GPI。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 什么是 model-based 和 model-free？</h4>
+    <p style="font-size:.9rem;">本章算法需要模型 → 动态规划。model-based RL 用数据估计模型；model-free RL 不涉及模型估计。注意："model-based"在 RL 中有特定含义，不是"需要模型"。</p>
+  </div>
+</div>
+
+<div class="learning-notes">
+  <h4>📝 我的学习笔记</h4>
+  <textarea placeholder="写下你对本章的理解、困惑、与其他资料的对比..."></textarea>
+</div>
+
+<!-- Bottom nav -->
+<div class="nav-bar" style="margin-top:2rem;">
+  <a href="ch3-notes.html">← Ch3 BOE</a>
+  <a href="notes.html">全书目录</a>
+  <a href="ch5-notes.html">Ch5 蒙特卡洛 →</a>
+</div>
+
+<footer style="text-align:center;padding:2rem 0 1rem;color:var(--muted);font-size:.75rem;border-top:1px solid var(--border);margin-top:2rem;">
+  基于 <em>Mathematical Foundations of Reinforcement Learning</em> Ch4 整理 · Shiyu Zhao
+</footer>
+
+<script>
+function toggleProof(btn){
+  const proof=btn.closest('.theorem').querySelector('.proof');
+  proof.classList.toggle('show');
+  btn.textContent=proof.classList.contains('show')?'收起证明 ▶':'展开证明 ▶';
+}
+</script>
+</body>
+</html>

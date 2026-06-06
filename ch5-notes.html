@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch5 蒙特卡洛方法 - 强化学习的数学原理 笔记</title>
+<style>
+  :root {
+    --bg:#0f1117;--card:#1a1d2e;--border:#2a2d3e;--text:#e0e0e0;--muted:#8888aa;
+    --accent:#f472b6;--accent2:#6c8cff;--accent3:#a78bfa;--green:#34d399;
+    --yellow:#f59e0b;--pink:#f472b6;--orange:#fb923c;--cyan:#22d3ee;
+    --tag-bg:#252840;--formula-bg:#161929;--highlight:#2a2d4a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans SC',sans-serif;background:var(--bg);color:var(--text);line-height:1.8;padding:2rem;max-width:920px;margin:0 auto}
+  header{text-align:center;padding:2rem 0 1.5rem;border-bottom:1px solid var(--border);margin-bottom:2rem}
+  header .ch-label{font-size:.85rem;color:var(--accent);letter-spacing:2px;text-transform:uppercase}
+  header h1{font-size:1.8rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  header .sub{color:var(--muted);font-size:.9rem;margin-top:.3rem}
+  .nav-bar{display:flex;justify-content:space-between;margin-bottom:2rem;gap:.5rem;flex-wrap:wrap}
+  .nav-bar a{color:var(--muted);text-decoration:none;font-size:.78rem;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.35rem .7rem;transition:all .2s}
+  .nav-bar a:hover{border-color:var(--accent);color:var(--text)}
+  .section{margin-bottom:2.5rem}
+  .section-head{display:flex;align-items:center;gap:.8rem;margin-bottom:1rem;padding-bottom:.5rem;border-bottom:1px solid var(--border)}
+  .section-num{font-size:1.4rem;font-weight:800;color:var(--accent);min-width:2.5rem}
+  .section-title{font-size:1.15rem;font-weight:600}
+  .section-title small{font-weight:400;color:var(--muted);font-size:.85rem;margin-left:.5rem}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.2rem 1.4rem;margin-bottom:1rem}
+  .card h4{font-size:.95rem;color:var(--green);margin-bottom:.6rem;display:flex;align-items:center;gap:.5rem}
+  .concept{background:var(--formula-bg);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;padding:1rem 1.2rem;margin:.8rem 0}
+  .concept .label{font-size:.75rem;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:.3rem}
+  .concept .name{font-size:1.05rem;font-weight:600;color:var(--cyan);margin-bottom:.3rem}
+  .formula{background:var(--formula-bg);border:1px solid var(--border);border-radius:10px;padding:1rem 1.4rem;margin:.8rem 0;font-family:'Cascadia Code','Fira Code','Courier New',monospace;font-size:.88rem;color:var(--yellow);text-align:center;overflow-x:auto}
+  .formula-left{text-align:left}
+  .keypoint{background:linear-gradient(135deg,#1a2040,#1f1a35);border:1px solid var(--accent);border-radius:10px;padding:1rem 1.2rem;margin:.8rem 0}
+  .keypoint .kp-title{font-size:.8rem;color:var(--accent);font-weight:600;margin-bottom:.4rem}
+  .note{background:#1a2535;border-left:3px solid var(--cyan);border-radius:0 8px 8px 0;padding:.8rem 1rem;margin:.8rem 0;font-size:.88rem}
+  .note::before{content:"💡 "}
+  .warn{background:#2a2015;border-left:3px solid var(--yellow);border-radius:0 8px 8px 0;padding:.8rem 1rem;margin:.8rem 0;font-size:.88rem}
+  .warn::before{content:"⚠️ "}
+  ul.bullets{padding-left:1.4rem;margin:.5rem 0}
+  ul.bullets li{margin-bottom:.3rem;font-size:.9rem}
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin:.8rem 0}
+  .compare>div{padding:.8rem;border-radius:10px}
+  .compare .left{background:#1a2535;border:1px solid #2a4060}
+  .compare .right{background:#251a30;border:1px solid #4a2a60}
+  .compare h5{font-size:.85rem;margin-bottom:.4rem}
+  .compare .left h5{color:var(--cyan)}
+  .compare .right h5{color:var(--pink)}
+  .derivation{background:var(--formula-bg);border:1px solid var(--border);border-radius:10px;padding:1rem 1.2rem;margin:.8rem 0;font-size:.85rem}
+  .derivation .step-label{color:var(--accent);font-size:.75rem;font-weight:600;margin-bottom:.3rem}
+  .toc{position:fixed;right:1.5rem;top:50%;transform:translateY(-50%);font-size:.7rem;z-index:100}
+  .toc a{display:block;color:var(--muted);text-decoration:none;padding:.15rem 0;transition:color .2s;white-space:nowrap}
+  .toc a:hover{color:var(--accent)}
+  .highlight-text{color:var(--yellow);font-weight:600}
+  .theorem{background:#141e2e;border:1px solid var(--accent);border-radius:12px;padding:1.2rem 1.4rem;margin:1rem 0}
+  .theorem .th-title{font-size:.85rem;color:var(--accent);font-weight:700;margin-bottom:.5rem;display:flex;align-items:center;gap:.5rem}
+  .flow{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin:.8rem 0;justify-content:center}
+  .flow-item{background:var(--tag-bg);border:1px solid var(--border);border-radius:8px;padding:.4rem .7rem;font-size:.8rem;text-align:center}
+  .flow-arrow{color:var(--muted);font-size:.9rem}
+  .tag{font-size:.7rem;background:var(--tag-bg);color:var(--muted);padding:.15rem .5rem;border-radius:4px}
+  .algo{background:#111828;border:1px solid var(--accent);border-radius:12px;padding:1.2rem 1.4rem;margin:1rem 0}
+  .algo .algo-title{font-size:.85rem;color:var(--accent);font-weight:700;margin-bottom:.8rem}
+  .algo pre{font-size:.8rem;color:var(--muted);line-height:1.6;white-space:pre-wrap;overflow-x:auto}
+  .algo code{color:var(--cyan)}
+  @media(max-width:1100px){.toc{display:none}}
+  @media(max-width:600px){body{padding:1rem}.compare{grid-template-columns:1fr}}
+
+  .learning-notes{background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px dashed var(--accent3,#a78bfa);border-radius:12px;padding:1.2rem 1.4rem;margin:1.5rem 0}
+  .learning-notes h4{color:var(--accent3,#a78bfa);font-size:.9rem;margin-bottom:.8rem}
+  .learning-notes textarea{width:100%;min-height:120px;background:var(--formula-bg);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:.8rem;font-size:.88rem;font-family:inherit;resize:vertical;line-height:1.6}
+  .learning-notes textarea:focus{outline:none;border-color:var(--accent3,#a78bfa)}
+</style>
+<script>
+MathJax = {
+  tex: {
+    inlineMath: [['\(', '\)']],
+    displayMath: [['\[', '\]']],
+    processEscapes: true
+  },
+  options: {
+    skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+  }
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+</head>
+<body>
+
+<nav class="toc">
+  <a href="#s50">概述</a>
+  <a href="#s51">5.1 均值估计</a>
+  <a href="#s52">5.2 MC Basic</a>
+  <a href="#s53">5.3 MC Exploring Starts</a>
+  <a href="#s54">5.4 MC ε-Greedy</a>
+  <a href="#s55">5.5 探索与利用</a>
+  <a href="#s56">5.6 小结</a>
+  <a href="#s57">5.7 Q&amp;A</a>
+</nav>
+
+<header>
+  <div class="ch-label">Chapter 5</div>
+  <h1>蒙特卡洛方法</h1>
+  <div class="sub">Monte Carlo Methods · 强化学习的数学原理</div>
+</header>
+
+<div class="nav-bar">
+  <a href="ch4-notes.html">← Ch4 价值/策略迭代</a>
+  <a href="#s51">5.1</a><a href="#s52">5.2</a><a href="#s53">5.3</a><a href="#s54">5.4</a><a href="#s55">5.5</a><a href="#s56">5.6</a><a href="#s57">5.7</a>
+  <a href="notes.html">目录</a>
+</div>
+
+<div class="card" style="border-color:var(--accent2,#6c8cff);">
+  <h4 style="color:var(--accent2,#6c8cff);"><span class="icon">🔗</span> 与上一章的衔接</h4>
+  <p style="font-size:.9rem;">Ch4 的动态规划算法需要系统模型 p(r|s,a) 和 p(s'|s,a)。实际中模型往往未知。本章回答：<strong>没有模型怎么办？</strong>答案是用 MC 方法直接从经验样本估计动作价值——将策略迭代的模型评估替换为 MC 估计。</p>
+</div>
+
+<!-- Overview -->
+<div class="card" id="s50">
+  <h4><span class="icon">📌</span> 本章概览</h4>
+  <p style="font-size:.9rem;">本章从<strong>有模型</strong>（动态规划）过渡到<strong>无模型</strong> RL。核心哲学：</p>
+  <div class="keypoint">
+    <div class="kp-title">🧠 核心思想</div>
+    <p style="font-size:.95rem;">没有模型 → 必须有数据。没有数据 → 必须有模型。都没有 → 无法找到最优策略。</p>
+    <p style="font-size:.88rem;margin-top:.3rem;color:var(--muted);">"数据" = Agent 与环境交互的经验样本</p>
+  </div>
+  <p style="font-size:.88rem;margin-top:.5rem;">三种 MC 算法的演进关系：</p>
+  <div class="flow">
+    <div class="flow-item" style="border-color:var(--cyan);">MC Basic</div>
+    <span class="flow-arrow">→ 效率提升</span>
+    <div class="flow-item" style="border-color:var(--green);">MC Exploring Starts</div>
+    <span class="flow-arrow">→ 去除探索起点</span>
+    <div class="flow-item" style="border-color:var(--pink);">MC ε-Greedy</div>
+  </div>
+</div>
+
+<!-- 5.1 -->
+<div class="section" id="s51">
+  <div class="section-head">
+    <span class="section-num">5.1</span>
+    <span class="section-title">引例：均值估计 <small>Mean Estimation</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🎲</span> 两种计算期望的方法</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">随机变量 X，目标：计算 E[X]</p>
+    <div class="compare">
+      <div class="left">
+        <h5>方法 1：有模型</h5>
+        <div class="formula" style="font-size:.88rem;">E[X] = Σ p(x)·x</div>
+        <p style="font-size:.82rem;color:var(--muted);">已知概率分布 p(x)</p>
+      </div>
+      <div class="right">
+        <h5>方法 2：无模型（MC 估计）</h5>
+        <div class="formula" style="font-size:.88rem;">E[X] ≈ x̄ = (1/n) Σ xᵢ</div>
+        <p style="font-size:.82rem;color:var(--muted);">用样本均值近似</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="theorem">
+    <div class="th-title">📐 大数定律 Law of Large Numbers</div>
+    <p style="font-size:.88rem;">对于 i.i.d. 样本 {xᵢ}：</p>
+    <div class="formula" style="font-size:.92rem;">
+      E[x̄] = E[X]（无偏估计）<br>
+      var[x̄] = var[X] / n（方差随 n 增大而减小）
+    </div>
+    <p style="font-size:.88rem;margin-top:.3rem;">n → ∞ 时，x̄ → E[X]</p>
+  </div>
+
+  <div class="keypoint">
+    <div class="kp-title">🔑 为什么均值估计对 RL 重要？</div>
+    <p style="font-size:.9rem;">状态价值和动作价值都定义为回报的<strong>期望</strong>。估计价值 = 均值估计问题。</p>
+  </div>
+
+  <div class="warn">样本必须是<strong>独立同分布 (i.i.d.)</strong> 的！如果样本相关，估计可能不准确。</div>
+</div>
+
+<!-- 5.2 -->
+<div class="section" id="s52">
+  <div class="section-head">
+    <span class="section-num">5.2</span>
+    <span class="section-title">MC Basic：最简单的 MC 算法</span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔄</span> 5.2.1 从策略迭代到无模型</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">策略迭代的两步：</p>
+    <div class="flow">
+      <div class="flow-item" style="border-color:var(--cyan);">策略评估 PE</div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-item" style="border-color:var(--pink);">策略改进 PI</div>
+    </div>
+    <p style="font-size:.88rem;margin-top:.5rem;">关键：两步都依赖<strong>动作价值 q(s,a)</strong>。两种计算方式：</p>
+    <div class="compare">
+      <div class="left">
+        <h5>有模型（策略迭代）</h5>
+        <p style="font-size:.82rem;">先求 v<sub>π</sub>（贝尔曼方程）<br>再用模型算 q(s,a)</p>
+        <div class="formula" style="font-size:.82rem;">q = Σ p(r|s,a)·r + γ Σ p(s'|s,a)·v(s')</div>
+      </div>
+      <div class="right">
+        <h5>无模型（MC 方法）</h5>
+        <p style="font-size:.82rem;">直接用样本估计 q(s,a)</p>
+        <div class="formula" style="font-size:.82rem;">q(s,a) ≈ (1/n) Σ g⁽ⁱ⁾(s,a)</div>
+        <p style="font-size:.78rem;color:var(--muted);">g⁽ⁱ⁾ = 第 i 条轨迹的回报</p>
+      </div>
+    </div>
+
+    <div class="keypoint">
+      <div class="kp-title">⭐ MC 的核心思想</div>
+      <p style="font-size:.9rem;">用<strong>无模型的 MC 估计</strong>替换策略迭代中的<strong>有模型策略评估</strong>。直接估计动作价值（而非状态价值），因为估计状态价值后仍需模型来算动作价值。</p>
+    </div>
+  </div>
+
+  <div class="algo">
+    <div class="algo-title">Algorithm 5.1：MC Basic</div>
+    <pre>初始策略 π₀
+
+<span code>for</span> 每次迭代 k = 0, 1, 2, ...:
+    <span code>for</span> 每个状态 s ∈ S:
+        <span code>for</span> 每个动作 a ∈ A(s):
+            收集足够多从 (s,a) 出发、遵循 πₖ 的轨迹
+            <span code># 策略评估</span>
+            q(s,a) = 所有轨迹回报的平均值
+        <span code># 策略改进</span>
+        a* = arg max_a q(s,a)
+        π(a|s) = 1 if a = a*, else 0</pre>
+  </div>
+
+  <div class="note">MC Basic 太简单不实用（样本效率低），但能揭示 MC 学习的核心思想。</div>
+</div>
+
+<!-- 5.2.3 -->
+<div class="section" id="s523">
+  <div class="section-head">
+    <span class="section-num">5.2.3</span>
+    <span class="section-title">示例</span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📊</span> 逐步实现示例</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">9 状态网格，γ=0.9。从 s₁ 出发的 5 个动作值：</p>
+    <div class="derivation">
+      <div class="step-label">从 (s₁, aᵢ) 出发的轨迹和回报</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.84rem;">
+        (s₁,a₁): s₁→s₁→s₁... &nbsp;&nbsp; q = -1/(1-γ) = <span style="color:var(--pink)">-10</span><br>
+        (s₁,a₂): s₁→s₂→s₅→... &nbsp; q = γ³/(1-γ) = <span style="color:var(--green)">7.29</span><br>
+        (s₁,a₃): s₁→s₄→s₅→... &nbsp; q = γ³/(1-γ) = <span style="color:var(--green)">7.29</span><br>
+        (s₁,a₄): s₁→s₁→s₁... &nbsp;&nbsp; q = -1/(1-γ) = <span style="color:var(--pink)">-10</span><br>
+        (s₁,a₅): s₁→s₁→s₁... &nbsp;&nbsp; q = -γ/(1-γ) = <span style="color:var(--orange)">-9</span>
+      </div>
+    </div>
+    <p style="font-size:.88rem;margin-top:.5rem;">a₂ 和 a₃ 的 q 值最大 → 更新 π₁：s₁ 处选 a₂ 或 a₃。一轮即得最优策略！</p>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📏</span> 轨迹长度的影响</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">5×5 网格，r<sub>boundary</sub>=-1, r<sub>forbidden</sub>=-10, r<sub>target</sub>=1, γ=0.9</p>
+    <div class="table-wrap">
+      <table>
+        <tr><th>轨迹长度</th><th>结果</th><th>说明</th></tr>
+        <tr><td>1</td><td style="color:var(--pink)">很差</td><td style="text-align:left;font-size:.82rem;">只有目标邻近状态有非零值</td></tr>
+        <tr><td>2-14</td><td style="color:var(--yellow)">逐渐改善</td><td style="text-align:left;font-size:.82rem;">远处状态逐渐获得价值估计</td></tr>
+        <tr><td>≥15</td><td style="color:var(--green)">接近最优</td><td style="text-align:left;font-size:.82rem;">15 是从最远状态到目标的最少步数</td></tr>
+        <tr><td>100</td><td style="color:var(--green)">最优</td><td style="text-align:left;font-size:.82rem;">价值估计精确</td></tr>
+      </table>
+    </div>
+
+    <div class="warn">
+      <strong>稀疏奖励问题 (Sparse Reward)：</strong>只有到达目标才有正奖励 → 需要很长的轨迹才能到达目标 → 学习效率低。
+      <br><strong>解决方案：</strong>设计非稀疏奖励（如在目标附近设置小正奖励形成"吸引力场"）。
+    </div>
+  </div>
+</div>
+
+<!-- 5.3 -->
+<div class="section" id="s53">
+  <div class="section-head">
+    <span class="section-num">5.3</span>
+    <span class="section-title">MC Exploring Starts</span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📈</span> 5.3.1 更高效地利用样本</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">一条轨迹访问了多个状态-动作对：</p>
+    <div class="formula formula-left" style="font-size:.84rem;">
+      s₁→a₂→s₂→a₄→s₁→a₂→s₂→a₃→s₅→a₁→...
+    </div>
+    <p style="font-size:.88rem;margin-top:.5rem;">MC Basic 只用初始访问 → 浪费！可以拆分成多条子轨迹：</p>
+    <div class="derivation">
+      <div class="step-label">子轨迹分解</div>
+      <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.82rem;">
+        原始轨迹 → 估计 (s₁,a₂)<br>
+        从 (s₂,a₄) 开始的子轨迹 → 估计 (s₂,a₄)<br>
+        从 (s₁,a₂) 开始的子轨迹 → 估计 (s₁,a₂)（第二次访问）<br>
+        从 (s₂,a₃) 开始的子轨迹 → 估计 (s₂,a₃)<br>
+        ...
+      </div>
+    </div>
+
+    <div class="compare" style="margin-top:.5rem;">
+      <div class="left">
+        <h5>首次访问 First-Visit</h5>
+        <p style="font-size:.82rem;">只计每个 (s,a) 在轨迹中第一次出现</p>
+      </div>
+      <div class="right">
+        <h5>每次访问 Every-Visit</h5>
+        <p style="font-size:.82rem;">每次出现都计 → 样本效率最高</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">⚡</span> 5.3.2 更高效地更新策略</h4>
+    <div class="compare">
+      <div class="left">
+        <h5>策略 1：等收集完再更新</h5>
+        <p style="font-size:.82rem;">收集所有轨迹 → 平均 → 更新</p>
+        <p style="font-size:.78rem;color:var(--muted);">MC Basic 采用</p>
+      </div>
+      <div class="right">
+        <h5>策略 2：逐条更新</h5>
+        <p style="font-size:.82rem;">每条轨迹立即更新估计</p>
+        <p style="font-size:.78rem;color:var(--muted);">属于广义策略迭代 (GPI)</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="algo">
+    <div class="algo-title">Algorithm 5.2：MC Exploring Starts</div>
+    <pre>初始化 q(s,a) = 0, Returns(s,a) = 0, Num(s,a) = 0
+
+<span code>for</span> 每条轨迹:
+    选择起始 (s₀,a₀)，确保所有 (s,a) 都可能被选到（探索起点条件）
+    按当前策略生成轨迹：s₀,a₀,r₁,...,s<sub>T-1</sub>,a<sub>T-1</sub>,r<sub>T</sub>
+    g ← 0
+    <span code>for</span> t = T-1, T-2, ..., 0:        <span code># 从后往前</span>
+        g ← γg + r<sub>t+1</sub>               <span code># 累积折扣回报</span>
+        Returns(s<sub>t</sub>,a<sub>t</sub>) += g
+        Num(s<sub>t</sub>,a<sub>t</sub>) += 1
+        q(s<sub>t</sub>,a<sub>t</sub>) = Returns(s<sub>t</sub>,a<sub>t</sub>) / Num(s<sub>t</sub>,a<sub>t</sub>)
+        π(a|s<sub>t</sub>) = greedy(q)</pre>
+  </div>
+
+  <div class="warn">
+    <strong>探索起点条件：</strong>需要从每个 (s,a) 对出发足够多条轨迹。实际中很难满足，尤其是涉及物理交互的环境。→ 需要去除此条件。
+  </div>
+</div>
+
+<!-- 5.4 -->
+<div class="section" id="s54">
+  <div class="section-head">
+    <span class="section-num">5.4</span>
+    <span class="section-title">MC ε-Greedy：无需探索起点</span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🎯</span> 5.4.1 ε-Greedy 策略</h4>
+    <p style="font-size:.88rem;margin-bottom:.5rem;">软策略 (Soft Policy)：每个动作都有正概率 → 一条轨迹可访问所有 (s,a) 对</p>
+
+    <div class="concept">
+      <div class="label">定义</div>
+      <div class="name">ε-Greedy 策略</div>
+      <div class="formula" style="font-size:.9rem;text-align:left;">
+        π(a|s) = 1 - ε·(|A|-1)/|A| &nbsp;&nbsp; if a = 贪心动作<br>
+        π(a|s) = ε/|A| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; if a ≠ 贪心动作
+      </div>
+      <p style="font-size:.88rem;margin-top:.5rem;">贪心动作的概率始终大于其他动作。</p>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <tr><th>ε 值</th><th>贪心动作概率</th><th>其他动作概率</th><th>特点</th></tr>
+        <tr><td>0</td><td>1</td><td>0</td><td style="color:var(--green)">纯贪心</td></tr>
+        <tr><td>0.5, |A|=5</td><td>0.6</td><td>0.1</td><td style="color:var(--yellow)">较贪心</td></tr>
+        <tr><td>1</td><td>1/|A|</td><td>1/|A|</td><td style="color:var(--pink)">均匀随机</td></tr>
+      </table>
+    </div>
+
+    <div class="note">实现：生成随机数 x∈[0,1]。x≥ε → 选贪心动作；x<ε → 隨机选动作。</div>
+  </div>
+
+  <div class="algo">
+    <div class="algo-title">Algorithm 5.3：MC ε-Greedy</div>
+    <pre>初始化 q(s,a)=0, Returns(s,a)=0, Num(s,a)=0, ε ∈ (0,1]
+
+<span code>for</span> 每条轨迹:
+    选择起始 (s₀,a₀)（不需要探索起点条件！）
+    按当前 ε-greedy 策略生成轨迹
+    g ← 0
+    <span code>for</span> t = T-1, T-2, ..., 0:
+        g ← γg + r<sub>t+1</sub>
+        Returns(s<sub>t</sub>,a<sub>t</sub>) += g
+        Num(s<sub>t</sub>,a<sub>t</sub>) += 1
+        q(s<sub>t</sub>,a<sub>t</sub>) = Returns(s<sub>t</sub>,a<sub>t</sub>) / Num(s<sub>t</sub>,a<sub>t</sub>)
+        <span code># 策略改进：ε-greedy 而非纯贪心</span>
+        a* = arg max_a q(s<sub>t</sub>,a)
+        π(a*|s<sub>t</sub>) = 1 - (|A|-1)/|A| · ε
+        π(a|s<sub>t</sub>) = ε/|A| &nbsp; (a ≠ a*)</pre>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">⚖️</span> ε-Greedy 的最优性</h4>
+    <div class="compare">
+      <div class="left">
+        <h5>✅ 能保证的</h5>
+        <p style="font-size:.82rem;">给定足够样本，收敛到 ε-greedy 策略集合 Π<sub>ε</sub> 中的最优策略</p>
+      </div>
+      <div class="right">
+        <h5>❌ 不能保证的</h5>
+        <p style="font-size:.82rem;">该策略在所有策略集合 Π 中不一定最优</p>
+      </div>
+    </div>
+    <p style="font-size:.88rem;margin-top:.5rem;">但如果 ε 足够小，Π<sub>ε</sub> 中的最优策略接近 Π 中的最优策略。</p>
+  </div>
+</div>
+
+<!-- 5.5 -->
+<div class="section" id="s55">
+  <div class="section-head">
+    <span class="section-num">5.5</span>
+    <span class="section-title">ε-Greedy 的探索与利用 <small>Exploration &amp; Exploitation</small></span>
+  </div>
+
+  <div class="concept">
+    <div class="label">核心权衡</div>
+    <div class="name">探索-利用困境 Exploration-Exploitation Tradeoff</div>
+    <div class="compare" style="margin-top:.5rem;">
+      <div class="left">
+        <h5>探索 Exploration</h5>
+        <p style="font-size:.85rem;">尝试尽可能多的动作<br>→ 更准确地估计所有动作价值</p>
+      </div>
+      <div class="right">
+        <h5>利用 Exploitation</h5>
+        <p style="font-size:.85rem;">选择当前估计最好的动作<br>→ 获得更高回报</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">📉</span> ε 对最优性的影响</h4>
+    <div class="table-wrap">
+      <table>
+        <tr><th>ε</th><th>状态价值</th><th>最优性</th></tr>
+        <tr><td style="color:var(--green)">0（纯贪心）</td><td>最高（3.5~10）</td><td>最优</td></tr>
+        <tr><td style="color:var(--cyan)">0.1</td><td>略低（0.4~3.4）</td><td>接近最优，策略一致</td></tr>
+        <tr><td style="color:var(--yellow)">0.2</td><td>更低（-1.1~-3）</td><td>策略开始不一致</td></tr>
+        <tr><td style="color:var(--pink)">0.5</td><td>很低（-4.3~-10）</td><td>策略明显不同</td></tr>
+      </table>
+    </div>
+    <div class="warn">ε 越大 → 探索越强 → 但最优性越差。目标状态在 ε 大时价值反而最低（容易从目标走入禁区）。</div>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">🔍</span> ε 对探索能力的影响</h4>
+    <div class="table-wrap">
+      <table>
+        <tr><th>ε</th><th>探索能力</th><th>访问分布</th></tr>
+        <tr><td style="color:var(--green)">1（均匀随机）</td><td>最强</td><td style="text-align:left;font-size:.82rem;">100 万步内各 (s,a) 被访问 ~8000 次（均匀）</td></tr>
+        <tr><td style="color:var(--yellow)">0.5</td><td>较弱</td><td style="text-align:left;font-size:.82rem;">部分 (s,a) 被访问 25 万次，大部分仅几十次</td></tr>
+      </table>
+    </div>
+    <div class="keypoint">
+      <div class="kp-title">💡 实践技巧：衰减 ε（基于 PDF p.96）</div>
+      <p style="font-size:.9rem;">初期设大 ε（增强探索）→ 逐渐减小 ε（增强利用）。这样既能充分探索，最终又能得到接近最优的策略。</p>
+    </div>
+
+    <div class="card">
+      <h4><span class="icon">📉</span> 衰减 ε 的具体做法</h4>
+      <p style="font-size:.88rem;margin-bottom:.5rem;">PDF 原文（p.96）指出：可以"initially set ε to be large to enhance exploration and gradually reduce it to ensure the optimality of the final policy"。</p>
+      <div class="derivation">
+        <div class="step-label">常见衰减策略</div>
+        <div class="formula formula-left" style="border:none;padding:.3rem 0;font-size:.84rem;">
+          <strong>线性衰减</strong>：ε<sub>t</sub> = max(ε<sub>min</sub>, ε<sub>0</sub> - δ·t)<br>
+          <strong>指数衰减</strong>：ε<sub>t</sub> = max(ε<sub>min</sub>, ε<sub>0</sub> · λ<sup>t</sup>) &nbsp; (0<λ<1)
+        </div>
+        <p style="font-size:.84rem;color:var(--muted);">ε<sub>0</sub>：初始值（如 1.0）；ε<sub>min</sub>：下限（如 0.01）；保证始终有最低探索</p>
+      </div>
+      <div class="note">衰减 ε 的效果：前期充分探索所有 (s,a) → 后期专注利用最优动作。这与 ε-greedy 的最优性分析一致：ε 越小，最优 ε-greedy 策略越接近真正最优策略。</div>
+    </div>
+  </div>
+</div>
+
+<!-- 5.6 -->
+<div class="section" id="s56">
+  <div class="section-head">
+    <span class="section-num">5.6</span>
+    <span class="section-title">小结 <small>Summary</small></span>
+  </div>
+  <div class="card">
+    <h4><span class="icon">📝</span> 本章要点回顾</h4>
+    <ul class="bullets">
+      <li><strong>MC 估计</strong>：用样本均值近似期望值（大数定律保证）</li>
+      <li><strong>MC Basic</strong>：最简单的 MC 算法，用 MC 估计替换策略迭代的模型评估。样本效率低</li>
+      <li><strong>MC Exploring Starts</strong>：用首次访问/每次访问策略更高效利用样本；从后往前计算回报</li>
+      <li><strong>MC ε-Greedy</strong>：用 ε-greedy 策略替代纯贪心，去除探索起点条件</li>
+      <li><strong>探索-利用权衡</strong>：ε 大 → 探索强但最优性差；ε 小 → 利用强但可能错过好动作</li>
+      <li><strong>实践技巧</strong>：初期大 ε，逐渐减小</li>
+      <li>ε-greedy 策略在 Π<sub>ε</sub> 中最优，不一定在 Π 中最优</li>
+    </ul>
+  </div>
+</div>
+
+<!-- 5.7 -->
+<div class="section" id="s57">
+  <div class="section-head">
+    <span class="section-num">5.7</span>
+    <span class="section-title">问答 <small>Q&amp;A</small></span>
+  </div>
+
+  <div class="card">
+    <h4><span class="icon">❓</span> 什么是 MC 估计？</h4>
+    <p style="font-size:.9rem;">用随机样本来近似求解估计问题的一大类技术。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 为什么均值估计对 RL 重要？</h4>
+    <p style="font-size:.9rem;">状态价值和动作价值都是回报的期望 → 估计价值 = 均值估计。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 无模型 MC 的核心思想？</h4>
+    <p style="font-size:.9rem;">将策略迭代的模型评估步骤替换为 MC 估计。直接估计动作价值（而非状态价值）。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 首次访问 vs 每次访问？</h4>
+    <p style="font-size:.9rem;">首次访问：只计轨迹中第一次出现。每次访问：每次出现都计 → 样本效率更高。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 什么是探索起点？为什么重要？</h4>
+    <p style="font-size:.9rem;">要求从每个 (s,a) 出发足够多条轨迹。只有充分探索所有动作，才能准确估计动作价值，找到最优策略。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 如何避免探索起点？</h4>
+    <p style="font-size:.9rem;">使用软策略（如 ε-greedy）。软策略使每条轨迹有机会访问所有 (s,a) 对。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> ε-greedy 策略能最优吗？</h4>
+    <p style="font-size:.9rem;">在 Π<sub>ε</sub> 中最优 ✅。在所有策略 Π 中不一定最优 ❌。但 ε 足够小时接近最优。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 一条轨迹能访问所有 (s,a) 吗？</h4>
+    <p style="font-size:.9rem;">可以！如果策略是软策略且轨迹足够长。</p>
+  </div>
+  <div class="card">
+    <h4><span class="icon">❓</span> 三种 MC 算法的关系？</h4>
+    <p style="font-size:.9rem;">MC Basic 最简单，揭示核心思想。MC Exploring Starts 改进样本利用。MC ε-Greedy 去除探索起点。核心思想简单，复杂性来自性能优化。</p>
+  </div>
+</div>
+
+<div class="learning-notes">
+  <h4>📝 我的学习笔记</h4>
+  <textarea placeholder="写下你对本章的理解、困惑、与其他资料的对比..."></textarea>
+</div>
+
+<!-- Bottom nav -->
+<div class="nav-bar" style="margin-top:2rem;">
+  <a href="ch4-notes.html">← Ch4 价值/策略迭代</a>
+  <a href="notes.html">全书目录</a>
+  <a href="ch6-notes.html">Ch6 随机逼近 →</a>
+</div>
+
+<footer style="text-align:center;padding:2rem 0 1rem;color:var(--muted);font-size:.75rem;border-top:1px solid var(--border);margin-top:2rem;">
+  基于 <em>Mathematical Foundations of Reinforcement Learning</em> Ch5 整理 · Shiyu Zhao
+</footer>
+
+</body>
+</html>
